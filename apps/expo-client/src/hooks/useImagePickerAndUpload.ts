@@ -52,27 +52,40 @@ export function useImagePickerAndUpload() {
   const latestRequestRef = useRef(0);
 
   /**
-   * Tells the user why an image could not be used (ADR 034): whether they can fix it (wrong file,
-   * no connection, expired session) or it is the platform's fault. Failures worth investigating
-   * are reported to Sentry, and their reference code is shown so the user can pass it on.
+   * Reports an upload failure worth investigating to Sentry (ADR 034). Runs for every failure,
+   * including uploads already replaced by a newer one, whose error the user never sees.
    *
    * @param {unknown} err - The error thrown while picking, preparing or uploading.
+   * @returns The reference code of the report, or `undefined` if nothing was reported.
+   */
+  const reportUploadError = useCallback((err: unknown): string | undefined => {
+    const kind = classifyUploadError(err, { isOnline: deviceOnlineStatus() });
+    // Without Sentry nothing is sent: no reference code, no "we've been notified".
+    if (!shouldReportUploadError(kind) || !isReportingEnabled()) {
+      return undefined;
+    }
+    const reference = createReferenceCode();
+    const { extra, tags } = buildUploadErrorReport(
+      err,
+      kind,
+      reference,
+      Platform.OS,
+    );
+    reportError(err, extra, tags);
+    return reference;
+  }, []);
+
+  /**
+   * Tells the user why an image could not be used (ADR 034): whether they can fix it (wrong file,
+   * no connection, expired session) or it is the platform's fault, with the reference code of
+   * the report when there is one.
+   *
+   * @param {unknown} err - The error thrown while picking, preparing or uploading.
+   * @param {string} [reference] - The reference code returned by `reportUploadError`.
    */
   const showUploadError = useCallback(
-    (err: unknown) => {
+    (err: unknown, reference?: string) => {
       const kind = classifyUploadError(err, { isOnline: deviceOnlineStatus() });
-      let reference: string | undefined;
-      // Without Sentry nothing is sent: no reference code, no "we've been notified".
-      if (shouldReportUploadError(kind) && isReportingEnabled()) {
-        reference = createReferenceCode();
-        const { extra, tags } = buildUploadErrorReport(
-          err,
-          kind,
-          reference,
-          Platform.OS,
-        );
-        reportError(err, extra, tags);
-      }
       const { title, message } = buildUploadErrorAlert(kind, t, reference);
       Alert.alert(title, message);
     },
@@ -139,11 +152,12 @@ export function useImagePickerAndUpload() {
       );
     } catch (err) {
       console.error("Error in pickAndUpload:", err);
+      const reference = reportUploadError(err);
       if (requestId === latestRequestRef.current) {
         const message =
           err instanceof Error ? err.message : "An error occurred";
         setError(message);
-        showUploadError(err);
+        showUploadError(err, reference);
       }
       return null;
     } finally {
@@ -151,7 +165,7 @@ export function useImagePickerAndUpload() {
         setInflightCount((prev) => Math.max(0, prev - 1));
       }
     }
-  }, [storageRepository, t, showUploadError]);
+  }, [storageRepository, t, reportUploadError, showUploadError]);
 
   /**
    * Prepares (resizes/re-encodes) a picked image, uploads it and returns its preview URL.
@@ -178,18 +192,19 @@ export function useImagePickerAndUpload() {
         );
       } catch (err) {
         console.error("Error in uploadFile:", err);
+        const reference = reportUploadError(err);
         if (requestId === latestRequestRef.current) {
           const message =
             err instanceof Error ? err.message : "An error occurred";
           setError(message);
-          showUploadError(err);
+          showUploadError(err, reference);
         }
         return null;
       } finally {
         setInflightCount((prev) => Math.max(0, prev - 1));
       }
     },
-    [storageRepository, t, showUploadError],
+    [storageRepository, t, reportUploadError, showUploadError],
   );
 
   /**
