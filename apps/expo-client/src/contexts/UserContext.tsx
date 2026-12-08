@@ -77,8 +77,8 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
   /**
    * Loads the current user and session type into the context.
    *
-   * @returns The user ID, or `null` if there is none, loading failed, or a newer fetch started
-   *   meanwhile (its result was not applied).
+   * @returns The user ID, or `null` if there is none or loading failed. If a newer fetch started
+   *   meanwhile, the ID is still returned but not applied: the newer fetch owns the state.
    */
   const fetchUser = useCallback(async () => {
     const isCurrent = fetches.start();
@@ -100,7 +100,7 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
         ]),
         timeoutPromise,
       ]);
-      if (!isCurrent()) return null;
+      if (!isCurrent()) return id;
       setUserId(id);
       setSessionType(type);
       setSessionIndeterminate(false);

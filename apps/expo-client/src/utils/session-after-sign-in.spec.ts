@@ -77,4 +77,14 @@ describe("refreshSessionAfterSignIn", () => {
     ).resolves.toBeNull();
     expect(refetch).toHaveBeenCalledTimes(1);
   });
+
+  it("always refreshes once, even if the sign-in is no longer current, so the app learns about the new session", async () => {
+    const refetch = vi.fn().mockResolvedValue(null);
+    const { wait } = createWait();
+
+    await expect(
+      refreshSessionAfterSignIn(refetch, { wait, isCurrent: () => false }),
+    ).resolves.toBeNull();
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
 });

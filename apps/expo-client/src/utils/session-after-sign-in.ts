@@ -5,8 +5,9 @@ export interface RefreshSessionOptions {
   /** Waits before the next attempt; defaults to a real timer. */
   wait?: (ms: number) => Promise<void>;
   /**
-   * Whether this sign-in still applies. Checked before every attempt, so a sign-in the user
-   * walked away from (modal closed) stops reloading the shared user.
+   * Whether this sign-in still applies. Checked before every retry, so a sign-in the user
+   * walked away from (modal closed) stops reloading the shared user. The first load always
+   * runs: the sign-in already happened, and the app must learn about the new session.
    */
   isCurrent?: () => boolean;
 }
@@ -41,8 +42,11 @@ export async function refreshSessionAfterSignIn(
   }: RefreshSessionOptions = {},
 ): Promise<string | null> {
   for (let attempt = 1; attempt <= attempts; attempt++) {
-    if (attempt > 1) await wait(RETRY_DELAY_MS * (attempt - 1));
-    if (!isCurrent()) return null;
+    if (attempt > 1) {
+      if (!isCurrent()) return null;
+      await wait(RETRY_DELAY_MS * (attempt - 1));
+      if (!isCurrent()) return null;
+    }
     try {
       const userId = await refetch();
       if (userId) return userId;
