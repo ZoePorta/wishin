@@ -59,4 +59,32 @@ describe("refreshSessionAfterSignIn", () => {
       "user-1",
     );
   });
+
+  it("stops retrying once the sign-in is no longer current", async () => {
+    const refetch = vi.fn().mockResolvedValue(null);
+    const { wait } = createWait();
+    let current = true;
+    const waitThenClose = async (ms: number) => {
+      await wait(ms);
+      current = false; // The modal was closed during the first wait.
+    };
+
+    await expect(
+      refreshSessionAfterSignIn(refetch, {
+        wait: waitThenClose,
+        isCurrent: () => current,
+      }),
+    ).resolves.toBeNull();
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("always refreshes once, even if the sign-in is no longer current, so the app learns about the new session", async () => {
+    const refetch = vi.fn().mockResolvedValue(null);
+    const { wait } = createWait();
+
+    await expect(
+      refreshSessionAfterSignIn(refetch, { wait, isCurrent: () => false }),
+    ).resolves.toBeNull();
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
 });

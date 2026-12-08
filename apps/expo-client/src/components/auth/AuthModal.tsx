@@ -112,7 +112,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
    */
   const finishSignIn = useCallback(
     async (isCurrent: () => boolean) => {
-      const userId = await refreshSessionAfterSignIn(refetch);
+      const userId = await refreshSessionAfterSignIn(refetch, { isCurrent });
       // The modal was closed or reopened meanwhile: this result is for an earlier attempt.
       if (!isCurrent()) return;
       if (!userId) {
