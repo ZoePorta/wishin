@@ -34,6 +34,7 @@ import {
   clearPendingPurchase,
   getSessionStorage,
   peekPendingPurchase,
+  shouldDiscardPendingPurchase,
   takePendingPurchase,
 } from "../../src/utils/pending-purchase";
 
@@ -56,7 +57,12 @@ export default function WishlistDetail() {
   }: UseWishlistReturn = useWishlist(id);
   const theme = useTheme();
   const { t } = useTranslation();
-  const { userId, isSessionReliable, sessionType } = useUser();
+  const {
+    userId,
+    isSessionReliable,
+    sessionType,
+    loading: userLoading,
+  } = useUser();
   const [hasShownSuggestion, setHasShownSuggestion] = useState(false);
   const [isSpoilerRevealed, setIsSpoilerRevealed] = useState(false);
   const [sortBy, setSortBy] = useState<ItemSortOption>(DEFAULT_ITEM_SORT);
@@ -134,7 +140,13 @@ export default function WishlistDetail() {
 
   useEffect(() => {
     if (!returnPurchase || !isReturningToPurchase || !isSessionReliable) return;
-    if (sessionType !== "registered") {
+    if (
+      shouldDiscardPendingPurchase({
+        loading: userLoading,
+        isSessionReliable,
+        sessionType,
+      })
+    ) {
       // Google sign-in was abandoned (e.g. with Back): don't complete the purchase
       // on a later sign-in the user doesn't connect with it.
       clearPendingPurchase(getSessionStorage());
@@ -157,6 +169,7 @@ export default function WishlistDetail() {
     isReturningToPurchase,
     wishlist,
     isSessionReliable,
+    userLoading,
     sessionType,
     visibleItems,
     showToast,

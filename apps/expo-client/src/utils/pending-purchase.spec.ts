@@ -5,6 +5,7 @@ import {
   discardPendingPurchaseOnPageRestore,
   peekPendingPurchase,
   savePendingPurchase,
+  shouldDiscardPendingPurchase,
   takePendingPurchase,
   type KeyValueStorage,
 } from "./pending-purchase";
@@ -165,6 +166,48 @@ describe("pending purchase", () => {
       expect(() => {
         discardPendingPurchaseOnPageRestore(undefined, storage)();
       }).not.toThrow();
+    });
+  });
+
+  describe("shouldDiscardPendingPurchase", () => {
+    const resolved = { loading: false, isSessionReliable: true };
+
+    it("discards it once a session without a registered user is confirmed", () => {
+      expect(
+        shouldDiscardPendingPurchase({ ...resolved, sessionType: null }),
+      ).toBe(true);
+      expect(
+        shouldDiscardPendingPurchase({ ...resolved, sessionType: "anonymous" }),
+      ).toBe(true);
+    });
+
+    it("keeps it for a registered user, who completes it", () => {
+      expect(
+        shouldDiscardPendingPurchase({
+          ...resolved,
+          sessionType: "registered",
+        }),
+      ).toBe(false);
+    });
+
+    it("keeps it while the user is loading", () => {
+      expect(
+        shouldDiscardPendingPurchase({
+          loading: true,
+          isSessionReliable: false,
+          sessionType: null,
+        }),
+      ).toBe(false);
+    });
+
+    it("keeps it while the session is indeterminate (e.g. a network error after Google sign-in)", () => {
+      expect(
+        shouldDiscardPendingPurchase({
+          loading: false,
+          isSessionReliable: false,
+          sessionType: null,
+        }),
+      ).toBe(false);
     });
   });
 });
