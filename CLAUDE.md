@@ -24,7 +24,7 @@ wishin/
 │   ├── provision.ts        — Creates/migrates Appwrite collections
 │   └── seed.ts             — Seeds dev data
 └── docs/
-    └── adr/                — 32 ADRs (next: 033)
+    └── adr/                — 33 ADRs (next: 034)
 ```
 
 Package manager: `pnpm@10.28.1`. Workspace defined in `pnpm-workspace.yaml`.
@@ -116,6 +116,7 @@ EXPO_PUBLIC_APPWRITE_DATABASE_ID=wishin
 EXPO_PUBLIC_APPWRITE_STORAGE_BUCKET_ID=<id>
 EXPO_PUBLIC_DB_PREFIX=dev           # 'test' for integration tests
 EXPO_PUBLIC_BASE_URL=https://wishin.appwrite.network/
+EXPO_PUBLIC_SENTRY_DSN=<dsn>       # public; empty disables Sentry (ADR 033)
 APPWRITE_API_SECRET=<secret>        # server-side only, never EXPO_PUBLIC_
 DEV_ALLOW_OPEN_PERMISSIONS=false
 ```
@@ -177,7 +178,7 @@ Domain tests live alongside source: `*.spec.ts` next to `*.ts`. Infrastructure h
 - **TypeScript strict** — `no-explicit-any` enforced by ESLint
 - **JSDoc** on every public method, class, and interface: describe purpose, `@param`, `@returns`, `@throws`, and business invariants for domain entities
 - **No hardcoded colors, no raw `any`**
-- **Observability:** wrap significant state changes in `OBSERVABILITY.addBreadcrumb()` / `trackEvent()` (Sentry + PostHog wired in production, console in dev)
+- **Observability (ADR 033):** wrap significant state changes in `observability.addBreadcrumb()` / `trackEvent()`. Sentry (EU region, project `zoecodes/wishin`) is wired through `src/utils/observability.ts`, the only file that imports `@sentry/react-native`; it also exports the domain `logger`, `reportError()` (returns the event ID, usable as a reference code for users) and `identifyUser()`. No PostHog. Sentry is enabled only when `EXPO_PUBLIC_SENTRY_DSN` is set. Never send emails, names or other PII: users are identified by ID only.
 
 ---
 
@@ -207,7 +208,7 @@ Domain tests live alongside source: `*.spec.ts` next to `*.ts`. Infrastructure h
 
 ## ADR Process
 
-ADRs live in `docs/adr/` — 32 exist (last: `032-optimistic-item-sync-after-purchase.md`). Next number: **033**.
+ADRs live in `docs/adr/` — 33 exist (last: `033-error-monitoring-with-sentry.md`). Next number: **034**.
 
 Rules:
 1. Check last ADR number in `docs/adr/` before assigning a new one

@@ -21,11 +21,11 @@ import {
   EnsureProfileUseCase,
   IncompleteRegistrationError,
   OAuthCallbackError,
-  type ObservabilityService,
 } from "@wishin/domain";
 import { UniversalAlert } from "../utils/Alert";
 import { i18n } from "../i18n";
 import { getOAuthErrorMessage } from "../utils/auth-errors";
+import { logger, observability } from "../utils/observability";
 
 /**
  * Checks whether a `?error=` query value is the JSON payload Appwrite appends on an
@@ -49,63 +49,6 @@ function isAppwriteOAuthErrorParam(raw: string | null): boolean {
 }
 
 /**
- * Adapter that maps console methods to the Logger interface.
- */
-const consoleLogger = {
-  debug: (msg: string, ctx?: Record<string, unknown>) => {
-    // eslint-disable-next-line no-console
-    console.debug(msg, ctx);
-  },
-  info: (msg: string, ctx?: Record<string, unknown>) => {
-    // eslint-disable-next-line no-console
-    console.info(msg, ctx);
-  },
-  warn: (msg: string, ctx?: Record<string, unknown>) => {
-    console.warn(msg, ctx);
-  },
-  error: (msg: string, ctx?: Record<string, unknown>) => {
-    console.error(msg, ctx);
-  },
-};
-
-/**
- * Shared observability implementation.
- * Sentry and PostHog are wired in production.
- */
-const OBSERVABILITY: ObservabilityService = {
-  addBreadcrumb: (message, category, data) => {
-    if (process.env.NODE_ENV === "production") {
-      try {
-        if (typeof Sentry !== "undefined") {
-          Sentry.addBreadcrumb({ message, category, data });
-        } else {
-          console.warn(`[Sentry Missing] ${category ?? "info"}: ${message}`);
-        }
-      } catch (err) {
-        console.warn("[Sentry Error] failed to add breadcrumb", err);
-      }
-    } else {
-      console.warn(`[Breadcrumb] ${category ?? "info"}: ${message}`, data);
-    }
-  },
-  trackEvent: (name, props) => {
-    if (process.env.NODE_ENV === "production") {
-      try {
-        if (typeof posthog !== "undefined") {
-          posthog.capture(name, props);
-        } else {
-          console.warn(`[PostHog Missing] ${name}`);
-        }
-      } catch (err) {
-        console.warn("[PostHog Error] failed to track event", err);
-      }
-    } else {
-      console.warn(`[Event] ${name}`, props);
-    }
-  },
-};
-
-/**
  * Constructs and returns Appwrite-backed repository instances used by the app.
  *
  * This factory does not cache instances; callers are responsible for managing repository lifecycles.
@@ -125,8 +68,8 @@ function createRepositories() {
     Config.appwrite.databaseId,
     Config.collections.wishlists,
     Config.collections.wishlistItems,
-    consoleLogger,
-    OBSERVABILITY,
+    logger,
+    observability,
   );
 
   const transactionRepository = new AppwriteTransactionRepository(
@@ -150,7 +93,7 @@ function createRepositories() {
     Config.appwrite.projectId,
     Config.appwrite.databaseId,
     Config.collections.profiles,
-    consoleLogger,
+    logger,
     oauthRedirectUrl,
   );
 
@@ -165,8 +108,8 @@ function createRepositories() {
     Config.appwrite.endpoint,
     Config.appwrite.projectId,
     Config.appwrite.bucketId,
-    consoleLogger,
-    OBSERVABILITY,
+    logger,
+    observability,
   );
 
   return {
@@ -265,7 +208,7 @@ export const CoreProvider: React.FC<CoreProviderProps> = ({
                 await repos.authRepository.completeGoogleOAuth(verbatimUrl);
               const ensureProfileUseCase = new EnsureProfileUseCase(
                 repos.profileRepository,
-                consoleLogger,
+                logger,
               );
               await ensureProfileUseCase.execute(
                 authResult.userId,
@@ -387,8 +330,8 @@ export const CoreProvider: React.FC<CoreProviderProps> = ({
       storageRepository={repos.storageRepository}
       userRepository={repos.authRepository}
       authRepository={repos.authRepository}
-      logger={consoleLogger}
-      observability={OBSERVABILITY}
+      logger={logger}
+      observability={observability}
     >
       <UserProvider>
         <ToastProvider>{children}</ToastProvider>
