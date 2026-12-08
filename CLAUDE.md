@@ -179,7 +179,7 @@ Domain tests live alongside source: `*.spec.ts` next to `*.ts`. Infrastructure h
 - **TypeScript strict** — `no-explicit-any` enforced by ESLint
 - **JSDoc** on every public method, class, and interface: describe purpose, `@param`, `@returns`, `@throws`, and business invariants for domain entities
 - **No hardcoded colors, no raw `any`**
-- **Observability (ADR 033):** wrap significant state changes in `observability.addBreadcrumb()` / `trackEvent()`. Sentry (EU region, project `zoecodes/wishin`) is wired through `src/utils/observability.ts`, the only file that imports `@sentry/react-native`; it also exports the domain `logger`, `reportError()` (returns the event ID, usable as a reference code for users) and `identifyUser()`. No PostHog. Sentry is enabled only when `EXPO_PUBLIC_SENTRY_DSN` is set. Never send emails, names or other PII: users are identified by ID only.
+- **Observability (ADR 033):** wrap significant state changes in `observability.addBreadcrumb()` / `trackEvent()`. Sentry (EU region, project `zoecodes/wishin`) is wired through `src/utils/observability.ts`, the only file that imports `@sentry/react-native`; it also exports the domain `logger`, `reportError()` (returns the event ID, usable as a reference code for users) and `identifyUser()`. No PostHog. Sentry is enabled only when `EXPO_PUBLIC_SENTRY_DSN` is set. Never send emails, names or other PII: users are identified by ID only. Sentry only captures *uncaught* errors automatically: in every `catch` that swallows an error which is not the user's fault, call `reportError(err, extra, { flow: "<flow>" })` (see `isExpectedAuthError` for the auth flows).
 
 ---
 
