@@ -6,6 +6,7 @@ import { useUser } from "../../contexts/UserContext";
 import { AuthModal } from "../auth/AuthModal";
 import { useAuthRepository } from "../../contexts/WishlistRepositoryContext";
 import { addAlpha } from "../../utils/colors";
+import { logOutAndReconcile } from "../../utils/logout";
 import { useTranslation } from "react-i18next";
 
 /**
@@ -37,7 +38,8 @@ interface AuthButtonsProps {
  *
  * @section Exceptions
  * - Documentation of exceptions for internal state management is omitted.
- * - Errors during logout, session refetch or navigation are caught and logged to the console.
+ * - Logout failures are handled by `logOutAndReconcile`: the user is always refreshed, so the UI
+ *   matches the session that is left, and unexpected failures are reported.
  */
 export const AuthButtons: React.FC<AuthButtonsProps> = ({
   onLogin,
@@ -76,13 +78,11 @@ export const AuthButtons: React.FC<AuthButtonsProps> = ({
   }, [onLogin, onRegister]);
 
   const handleLogout = async () => {
-    try {
-      await authRepo.logout();
-      await refetch();
-      router.replace("/");
-    } catch (error) {
-      console.error("AuthButtons: Logout failed:", error);
-    }
+    const loggedOut = await logOutAndReconcile({
+      logout: () => authRepo.logout(),
+      refetch,
+    });
+    if (loggedOut) router.replace("/");
   };
 
   const handleLoginPress = () => {
