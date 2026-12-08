@@ -291,8 +291,9 @@ export const es: TranslationResource = {
       "No es culpa tuya: nuestro servidor no ha podido guardar la imagen. Inténtalo de nuevo en unos minutos.",
     unknownTitle: "Ups, el fallo es nuestro",
     unknownMessage:
-      "No es culpa tuya: algo ha fallado por nuestra parte y ya nos ha llegado el aviso. Puedes volver a intentarlo.",
-    reference: "Código de referencia: {{reference}}",
+      "No es culpa tuya: algo ha fallado por nuestra parte. Puedes volver a intentarlo.",
+    reference:
+      "Ya nos ha llegado el aviso. Código de referencia: {{reference}}",
   },
   errors: {
     nameTooShort:
@@ -320,7 +321,8 @@ export const es: TranslationResource = {
       "Ha pasado algo que no esperábamos. Prueba a cerrar y volver a abrir la app, ¡seguro que se arregla!",
     configTitle: "No hemos podido arrancar",
     configMessage:
-      "No es culpa tuya: algo ha fallado por nuestra parte al iniciar Wishin y ya nos ha llegado el aviso. Vuelve a intentarlo en un momento.",
+      "No es culpa tuya: algo ha fallado por nuestra parte al iniciar Wishin. Vuelve a intentarlo en un momento.",
+    configReported: "Ya nos ha llegado el aviso.",
     tryAgain: "Volver a intentarlo",
   },
 };

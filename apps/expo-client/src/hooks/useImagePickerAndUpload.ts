@@ -7,7 +7,7 @@ import { useStorageRepository } from "../contexts/WishlistRepositoryContext";
 import { UniversalAlert as Alert } from "../utils/Alert";
 import type { PickedImage } from "../utils/image-processing";
 import { prepareAndUpload } from "../utils/image-upload-pipeline";
-import { reportError } from "../utils/observability";
+import { isReportingEnabled, reportError } from "../utils/observability";
 import {
   buildUploadErrorAlert,
   buildUploadErrorReport,
@@ -62,7 +62,8 @@ export function useImagePickerAndUpload() {
     (err: unknown) => {
       const kind = classifyUploadError(err, { isOnline: deviceOnlineStatus() });
       let reference: string | undefined;
-      if (shouldReportUploadError(kind)) {
+      // Without Sentry nothing is sent: no reference code, no "we've been notified".
+      if (shouldReportUploadError(kind) && isReportingEnabled()) {
         reference = createReferenceCode();
         const { extra, tags } = buildUploadErrorReport(
           err,

@@ -75,6 +75,9 @@ export function buildSentryOptions(
   };
 }
 
+/** Set by {@link initObservability}. */
+let reportingEnabled = false;
+
 /**
  * Initializes Sentry. Call once, before the app renders.
  *
@@ -83,9 +86,20 @@ export function buildSentryOptions(
  */
 export function initObservability(config: ObservabilityConfig): boolean {
   const options = buildSentryOptions(config);
+  reportingEnabled = options !== null;
   if (!options) return false;
   Sentry.init(options);
   return true;
+}
+
+/**
+ * Whether errors reach Sentry. Without a DSN nothing is sent, so the UI must not tell users that
+ * we have been notified, nor show a reference code nobody can look up.
+ *
+ * @returns `true` once {@link initObservability} has initialized Sentry.
+ */
+export function isReportingEnabled(): boolean {
+  return reportingEnabled;
 }
 
 /** Attribute values accepted by Sentry logs. */
