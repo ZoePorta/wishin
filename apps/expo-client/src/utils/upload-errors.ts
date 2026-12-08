@@ -206,7 +206,7 @@ export const shouldReportUploadError = (kind: UploadErrorKind): boolean =>
 
 /**
  * Builds the Sentry payload for an upload failure: the failed step and image details as extra
- * context, and the reference code, kind and step as searchable tags.
+ * context, and the flow (`image_upload`), reference code, kind and step as searchable tags.
  *
  * @param err - The error thrown by the upload flow.
  * @param kind - Its classification.
@@ -221,7 +221,11 @@ export function buildUploadErrorReport(
   platform: string,
 ): { extra: Record<string, unknown>; tags: Record<string, string> } {
   const extra: Record<string, unknown> = { kind, platform };
-  const tags: Record<string, string> = { reference, upload_error: kind };
+  const tags: Record<string, string> = {
+    flow: "image_upload",
+    reference,
+    upload_error: kind,
+  };
   if (err instanceof ImageUploadError) {
     Object.assign(extra, { step: err.step, ...err.details });
     tags.upload_step = err.step;
