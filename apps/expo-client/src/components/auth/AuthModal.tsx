@@ -31,6 +31,11 @@ import {
 } from "../../utils/auth-errors";
 import { reportError } from "../../utils/observability";
 import { refreshSessionAfterSignIn } from "../../utils/session-after-sign-in";
+import { createOperationTracker } from "../../utils/operation-tracker";
+import {
+  clearPendingPurchase,
+  getSessionStorage,
+} from "../../utils/pending-purchase";
 
 /**
  * Props for the authentication modal.
@@ -78,6 +83,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   // Signed in, but the user could not be loaded afterwards: offer to retry the load.
   const [sessionNotReady, setSessionNotReady] = useState(false);
   const [retryingSession, setRetryingSession] = useState(false);
+  // Closing or reopening the modal makes a sign-in still in progress stale.
+  const operations = React.useRef(createOperationTracker()).current;
 
   // Memoize use cases
   const registerUseCase = React.useMemo(
@@ -100,30 +107,37 @@ export const AuthModal: React.FC<AuthModalProps> = ({
    * and closes the modal once the session is ready. If it never gets ready, the modal stays
    * open with a retry, so anything waiting for the session (a purchase) isn't silently lost.
    *
+   * @param isCurrent - Whether this sign-in still applies; a stale result is ignored.
    * @returns Resolves once the modal closed or the retry is shown; never throws.
    */
-  const finishSignIn = useCallback(async () => {
-    const userId = await refreshSessionAfterSignIn(refetch);
-    if (!userId) {
-      setSessionNotReady(true);
-      return;
-    }
-    setSessionNotReady(false);
-    onAuthenticated?.();
-    onDismiss();
-  }, [refetch, onAuthenticated, onDismiss]);
+  const finishSignIn = useCallback(
+    async (isCurrent: () => boolean) => {
+      const userId = await refreshSessionAfterSignIn(refetch);
+      // The modal was closed or reopened meanwhile: this result is for an earlier attempt.
+      if (!isCurrent()) return;
+      if (!userId) {
+        setSessionNotReady(true);
+        return;
+      }
+      setSessionNotReady(false);
+      onAuthenticated?.();
+      onDismiss();
+    },
+    [refetch, onAuthenticated, onDismiss],
+  );
 
   const handleRetrySession = useCallback(async () => {
     setRetryingSession(true);
     try {
-      await finishSignIn();
+      await finishSignIn(operations.start());
     } finally {
       setRetryingSession(false);
     }
-  }, [finishSignIn]);
+  }, [finishSignIn, operations]);
 
   // Reset state when visibility changes
   React.useEffect(() => {
+    if (visible !== lastVisible) operations.invalidate();
     if (visible && !lastVisible) {
       setLoginError(null);
       setRegisterError(null);
@@ -131,15 +145,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       setSessionNotReady(false);
     }
     setLastVisible(visible);
-  }, [visible, lastVisible]);
+  }, [visible, lastVisible, operations]);
 
   const handleLogin = useCallback(
     async (email: string, password: string) => {
+      const isCurrent = operations.start();
       setLoading(true);
       setLoginError(null);
+      // A purchase saved before a Google sign-in that never came back is not this sign-in's (ADR 036).
+      clearPendingPurchase(getSessionStorage());
       try {
         await loginUseCase.execute({ email, password });
-        await finishSignIn();
+        await finishSignIn(isCurrent);
       } catch (error: unknown) {
         console.error("Login failed:", error);
         if (!isExpectedAuthError(error)) {
@@ -150,16 +167,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         setLoading(false);
       }
     },
-    [loginUseCase, finishSignIn, t],
+    [loginUseCase, finishSignIn, operations, t],
   );
 
   const handleRegister = useCallback(
     async (email: string, password: string, username: string) => {
+      const isCurrent = operations.start();
       setLoading(true);
       setRegisterError(null);
+      clearPendingPurchase(getSessionStorage());
       try {
         await registerUseCase.execute({ email, password, username });
-        await finishSignIn();
+        await finishSignIn(isCurrent);
       } catch (error: unknown) {
         console.error("Registration failed:", error);
         if (!isExpectedAuthError(error)) {
@@ -170,7 +189,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         setLoading(false);
       }
     },
-    [registerUseCase, finishSignIn, t],
+    [registerUseCase, finishSignIn, operations, t],
   );
 
   /**
@@ -183,6 +202,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
    * @throws {Error} If the OAuth URL generation, browser session, or flow completion fails.
    */
   const handleGoogleSignIn = useCallback(async () => {
+    const isCurrent = operations.start();
     const url = await authRepo.getGoogleOAuthUrl();
 
     if (Platform.OS === "web") {
@@ -212,8 +232,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       authResult.name,
       authResult.isNewUser,
     );
-    await finishSignIn();
-  }, [authRepo, ensureProfileUseCase, finishSignIn, onBeforeRedirect]);
+    await finishSignIn(isCurrent);
+  }, [
+    authRepo,
+    ensureProfileUseCase,
+    finishSignIn,
+    onBeforeRedirect,
+    operations,
+  ]);
 
   return (
     <Portal>
