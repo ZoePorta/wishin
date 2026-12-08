@@ -1,0 +1,36 @@
+name: Branch policy
+
+# Only `develop` (releases) and `hotfix/*` (production emergencies) may be merged into `main`.
+# A feature branch merged straight into `main` diverges it from `develop` (incident 2026-07-08,
+# PR #94). This job is a required status check on `main`.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited]
+
+permissions: {}
+
+jobs:
+  source_branch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the source branch
+        env:
+          # Passed through env, never interpolated into the script: branch names are user input.
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+        run: |
+          if [ "$HEAD_REPO" != "$BASE_REPO" ]; then
+            echo "::error::PRs into main must come from this repository's develop or hotfix/* branch, not from a fork ($HEAD_REPO)."
+            exit 1
+          fi
+          case "$HEAD_REF" in
+            develop|hotfix/*)
+              echo "Source branch '$HEAD_REF' is allowed into main."
+              ;;
+            *)
+              echo "::error::'$HEAD_REF' cannot be merged into main. Target develop instead; only develop (releases) and hotfix/* (production emergencies) may target main."
+              exit 1
+              ;;
+          esac
