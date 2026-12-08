@@ -29,6 +29,7 @@ import { logger, observability, reportError } from "../utils/observability";
 import { takeOAuthCallbackUrl } from "../utils/oauth-callback-url";
 import {
   clearPendingPurchase,
+  discardPendingPurchaseOnPageRestore,
   getSessionStorage,
 } from "../utils/pending-purchase";
 import { isExpectedAuthError } from "../utils/auth-errors";
@@ -157,6 +158,12 @@ export const CoreProvider: React.FC<CoreProviderProps> = ({
         initError: error instanceof Error ? error : new Error(String(error)),
       };
     }
+  }, []);
+
+  // Leaving Google sign-in with Back restores the page without reloading it (ADR 036).
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof window === "undefined") return;
+    return discardPendingPurchaseOnPageRestore(window, getSessionStorage());
   }, []);
 
   useEffect(() => {

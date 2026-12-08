@@ -130,15 +130,18 @@ export default function WishlistDetail() {
       return;
     }
     if (!wishlist) return;
-    // Taking it makes sure it is completed at most once.
-    if (!takePendingPurchase(getSessionStorage())) return;
+    // Taking it makes sure it is completed at most once; use what was taken, not the
+    // value read on mount, in case it changed meanwhile.
+    const purchase = takePendingPurchase(getSessionStorage());
+    if (purchase?.wishlistId !== id) return;
 
-    if (visibleItems.some((item) => item.id === returnPurchase.itemId)) {
-      setAutoPurchaseItemId(returnPurchase.itemId);
+    if (visibleItems.some((item) => item.id === purchase.itemId)) {
+      setAutoPurchaseItemId(purchase.itemId);
     } else {
       showToast(t("item.purchase.itemGone"));
     }
   }, [
+    id,
     returnPurchase,
     isReturningToPurchase,
     wishlist,

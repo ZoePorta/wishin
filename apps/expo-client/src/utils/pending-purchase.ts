@@ -135,3 +135,39 @@ export function takePendingPurchase(
   clearPendingPurchase(storage);
   return purchase;
 }
+
+/** The browser surface used by {@link discardPendingPurchaseOnPageRestore}, injectable for tests. */
+export interface PageShowTarget {
+  addEventListener(
+    type: "pageshow",
+    listener: (event: { persisted: boolean }) => void,
+  ): void;
+  removeEventListener(
+    type: "pageshow",
+    listener: (event: { persisted: boolean }) => void,
+  ): void;
+}
+
+/**
+ * Discards the saved purchase when the browser restores the page from its back-forward cache.
+ *
+ * That happens when the user leaves Google sign-in with Back: the page comes back as it was,
+ * without reloading, so no screen gets the chance to notice the sign-in was abandoned.
+ *
+ * @param win - The browser window, or `undefined` outside a browser (no-op).
+ * @param storage - Where the purchase is saved.
+ * @returns A function that removes the listener.
+ */
+export function discardPendingPurchaseOnPageRestore(
+  win: PageShowTarget | undefined,
+  storage: KeyValueStorage | undefined,
+): () => void {
+  if (!win) return () => undefined;
+  const onPageShow = (event: { persisted: boolean }) => {
+    if (event.persisted) clearPendingPurchase(storage);
+  };
+  win.addEventListener("pageshow", onPageShow);
+  return () => {
+    win.removeEventListener("pageshow", onPageShow);
+  };
+}

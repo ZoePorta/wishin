@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import {
   PENDING_PURCHASE_TTL_MS,
   clearPendingPurchase,
+  discardPendingPurchaseOnPageRestore,
   peekPendingPurchase,
   savePendingPurchase,
   takePendingPurchase,
@@ -112,5 +113,58 @@ describe("pending purchase", () => {
     }).not.toThrow();
     expect(peekPendingPurchase(undefined, NOW)).toBeNull();
     expect(takePendingPurchase(throwingStorage, NOW)).toBeNull();
+  });
+
+  describe("discardPendingPurchaseOnPageRestore", () => {
+    /** Minimal window that records its `pageshow` listener. */
+    function createWindow() {
+      let listener: ((event: { persisted: boolean }) => void) | null = null;
+      return {
+        addEventListener: (
+          _type: "pageshow",
+          cb: (event: { persisted: boolean }) => void,
+        ) => {
+          listener = cb;
+        },
+        removeEventListener: () => {
+          listener = null;
+        },
+        fire: (persisted: boolean) => {
+          listener?.({ persisted });
+        },
+        hasListener: () => listener !== null,
+      };
+    }
+
+    it("discards the purchase when the page comes back from the back-forward cache", () => {
+      const win = createWindow();
+      discardPendingPurchaseOnPageRestore(win, storage);
+      savePendingPurchase(storage, { wishlistId: "w1", itemId: "i1" }, NOW);
+
+      win.fire(true);
+
+      expect(peekPendingPurchase(storage, NOW)).toBeNull();
+    });
+
+    it("keeps the purchase on a normal page load", () => {
+      const win = createWindow();
+      discardPendingPurchaseOnPageRestore(win, storage);
+      savePendingPurchase(storage, { wishlistId: "w1", itemId: "i1" }, NOW);
+
+      win.fire(false);
+
+      expect(peekPendingPurchase(storage, NOW)).not.toBeNull();
+    });
+
+    it("removes the listener on cleanup and is a no-op without a window", () => {
+      const win = createWindow();
+      const cleanup = discardPendingPurchaseOnPageRestore(win, storage);
+      cleanup();
+      expect(win.hasListener()).toBe(false);
+
+      expect(() => {
+        discardPendingPurchaseOnPageRestore(undefined, storage)();
+      }).not.toThrow();
+    });
   });
 });
