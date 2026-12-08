@@ -1,11 +1,12 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
-const { getDefaultConfig } = require("expo/metro-config");
+// Sentry's wrapper around Expo's default config adds Debug IDs to bundles and source maps (ADR 033).
+const { getSentryExpoConfig } = require("@sentry/react-native/metro");
 const path = require("path");
 
 const projectRoot = __dirname;
 const workspaceRoot = path.resolve(projectRoot, "../..");
 
-const config = getDefaultConfig(projectRoot);
+const config = getSentryExpoConfig(projectRoot);
 
 // 1. Watch all files within the monorepo
 config.watchFolders = [workspaceRoot];

@@ -13,6 +13,7 @@ import {
   useAuthRepository,
 } from "./WishlistRepositoryContext";
 import { Config } from "../constants/Config";
+import { identifyUser } from "../utils/observability";
 import { AppwriteException, isNetworkError } from "@wishin/infrastructure";
 
 interface UserContextValue {
@@ -148,6 +149,11 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
   useEffect(() => {
     void fetchUser();
   }, [fetchUser]);
+
+  // Tag error reports with the user ID only, so a user's report can be traced (ADR 033).
+  useEffect(() => {
+    identifyUser(userId);
+  }, [userId]);
 
   const value = useMemo(
     () => ({
