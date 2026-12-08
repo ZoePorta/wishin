@@ -127,11 +127,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   );
 
   const handleRetrySession = useCallback(async () => {
+    const isCurrent = operations.start();
     setRetryingSession(true);
     try {
-      await finishSignIn(operations.start());
+      await finishSignIn(isCurrent);
     } finally {
-      setRetryingSession(false);
+      // A retry left over from before the modal was reopened must not touch the new one.
+      if (isCurrent()) setRetryingSession(false);
     }
   }, [finishSignIn, operations]);
 
@@ -143,6 +145,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       setRegisterError(null);
       setLoading(false);
       setSessionNotReady(false);
+      setRetryingSession(false);
     }
     setLastVisible(visible);
   }, [visible, lastVisible, operations]);
