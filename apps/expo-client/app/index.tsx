@@ -15,6 +15,7 @@ import { EnsureProfileUseCase } from "@wishin/domain";
 import { Config } from "../src/constants/Config";
 import { validateRedirect } from "../src/utils/url";
 import {
+  clearPendingPurchase,
   getSessionStorage,
   peekPendingPurchase,
 } from "../src/utils/pending-purchase";
@@ -123,6 +124,10 @@ export default function Index() {
 
   // Redirection logic
   useEffect(() => {
+    if (!userLoading && sessionType !== "registered") {
+      // No sign-in came back from Google: a saved purchase belongs to an abandoned attempt.
+      clearPendingPurchase(getSessionStorage());
+    }
     if (!userLoading && sessionType === "registered") {
       if (normalizedRedirect) {
         router.replace(validateRedirect(normalizedRedirect));

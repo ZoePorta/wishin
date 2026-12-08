@@ -31,6 +31,7 @@ import {
   type ItemSortOption,
 } from "../../src/features/wishlist/utils/item-sort";
 import {
+  clearPendingPurchase,
   getSessionStorage,
   peekPendingPurchase,
   takePendingPurchase,
@@ -121,8 +122,14 @@ export default function WishlistDetail() {
   }, [wishlist, sortBy]);
 
   useEffect(() => {
-    if (!returnPurchase || !isReturningToPurchase || !wishlist) return;
-    if (!isSessionReliable || sessionType !== "registered") return;
+    if (!returnPurchase || !isReturningToPurchase || !isSessionReliable) return;
+    if (sessionType !== "registered") {
+      // Google sign-in was abandoned (e.g. with Back): don't complete the purchase
+      // on a later sign-in the user doesn't connect with it.
+      clearPendingPurchase(getSessionStorage());
+      return;
+    }
+    if (!wishlist) return;
     // Taking it makes sure it is completed at most once.
     if (!takePendingPurchase(getSessionStorage())) return;
 
