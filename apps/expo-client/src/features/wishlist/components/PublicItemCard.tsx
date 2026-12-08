@@ -61,6 +61,11 @@ interface PublicItemCardProps {
   autoPurchase?: boolean;
   /** Called once `autoPurchase` was taken, so the screen doesn't trigger it again. */
   onAutoPurchaseHandled?: () => void;
+  /**
+   * Called instead of showing a toast when the user signed in as the owner, so nothing was
+   * purchased. Lets the screen show the message where it won't be hidden (spoiler overlay).
+   */
+  onOwnWishlistPurchase?: () => void;
 }
 
 /**
@@ -77,6 +82,7 @@ interface PublicItemCardProps {
  * @param {Function} [props.onItemChanged] - Called with the change after a successful purchase or undo.
  * @param {boolean} [props.autoPurchase] - Purchase the item once signed in (return from web Google sign-in).
  * @param {Function} [props.onAutoPurchaseHandled] - Called once `autoPurchase` was taken.
+ * @param {Function} [props.onOwnWishlistPurchase] - Replaces the toast when the user turned out to be the owner.
  * @returns {JSX.Element | null} The rendered public item card, or null if hidden.
  */
 export const PublicItemCard: React.FC<PublicItemCardProps> = ({
@@ -89,6 +95,7 @@ export const PublicItemCard: React.FC<PublicItemCardProps> = ({
   onItemChanged,
   autoPurchase = false,
   onAutoPurchaseHandled,
+  onOwnWishlistPurchase,
 }) => {
   const theme = useTheme<AppTheme>();
   const { t } = useTranslation();
@@ -243,7 +250,8 @@ export const PublicItemCard: React.FC<PublicItemCardProps> = ({
     // The user may have signed in as the owner, or the item may have gone meanwhile:
     // say why nothing was marked rather than failing silently.
     if (isOwner) {
-      showToast(t("item.purchase.ownWishlist"));
+      if (onOwnWishlistPurchase) onOwnWishlistPurchase();
+      else showToast(t("item.purchase.ownWishlist"));
       return;
     }
     if (isCompleted || isReserved) {
@@ -258,6 +266,7 @@ export const PublicItemCard: React.FC<PublicItemCardProps> = ({
     isSessionReliable,
     purchaseLoading,
     isOwner,
+    onOwnWishlistPurchase,
     isCompleted,
     isReserved,
     item.name,

@@ -76,6 +76,16 @@ export default function WishlistDetail() {
     setAutoPurchaseItemId(null);
   }, []);
 
+  // Signed in from "got it!" as the owner: say so in the spoiler overlay, which would hide a toast.
+  const [ownPurchaseNotice, setOwnPurchaseNotice] = useState(false);
+  const handleOwnWishlistPurchase = useCallback(() => {
+    if (isSpoilerRevealed) {
+      showToast(t("item.purchase.ownWishlist"));
+    } else {
+      setOwnPurchaseNotice(true);
+    }
+  }, [isSpoilerRevealed, showToast, t]);
+
   /** Pull-to-refresh: reload that keeps the list on screen. */
   const handleRefresh = useCallback(() => {
     void refresh().then((outcome) => {
@@ -101,6 +111,7 @@ export default function WishlistDetail() {
   // Reset spoiler revealed state when switching between wishlists (ADR 027 reinforcement)
   useEffect(() => {
     setIsSpoilerRevealed(false);
+    setOwnPurchaseNotice(false);
   }, [id]);
 
   const handleSuggestionShown = useCallback(() => {
@@ -224,6 +235,7 @@ export default function WishlistDetail() {
               onItemChanged={applyOptimisticChange}
               autoPurchase={item.id === autoPurchaseItemId}
               onAutoPurchaseHandled={handleAutoPurchaseHandled}
+              onOwnWishlistPurchase={handleOwnWishlistPurchase}
             />
           </View>
         </View>
@@ -239,6 +251,7 @@ export default function WishlistDetail() {
       applyOptimisticChange,
       autoPurchaseItemId,
       handleAutoPurchaseHandled,
+      handleOwnWishlistPurchase,
     ],
   );
 
@@ -334,6 +347,7 @@ export default function WishlistDetail() {
         onReveal={() => {
           setIsSpoilerRevealed(true);
         }}
+        notice={ownPurchaseNotice ? t("item.purchase.ownWishlist") : null}
       />
     </Surface>
   );
