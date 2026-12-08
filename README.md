@@ -286,6 +286,7 @@ Ensure your `.env` file (copied from `.env.example`) contains:
 - [ADR 033: Error Monitoring with Sentry](docs/adr/033-error-monitoring-with-sentry.md)
 - [ADR 034: Explaining Image Upload Failures](docs/adr/034-explaining-image-upload-failures.md)
 - [ADR 035: Web Sessions Without Third-Party Cookies](docs/adr/035-web-sessions-without-third-party-cookies.md)
+- [ADR 036: Optional Wishlist and Purchase After Sign-In](docs/adr/036-optional-wishlist-and-purchase-after-sign-in.md)
 
 ## Community & Contribution
 

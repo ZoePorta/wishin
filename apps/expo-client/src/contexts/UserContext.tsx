@@ -64,7 +64,9 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
   const [userId, setUserId] = useState<string | null>(null);
   const [sessionType, setSessionType] =
     useState<UserContextValue["sessionType"]>(null);
-  const [loading, setLoading] = useState(false);
+  // Starts loading: the user is fetched on mount, and until then "no session" is not known.
+  // Starting at false let screens act on that unknown state (e.g. drop a pending purchase).
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [sessionIndeterminate, setSessionIndeterminate] = useState(false);
 

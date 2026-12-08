@@ -80,6 +80,7 @@ export const es: TranslationResource = {
   home: {
     tagline: "Comparte tus deseos con el mundo",
     redirecting: "Llevándote a tus listas...",
+    returningToWishlist: "Volviendo a la lista...",
     almostThereTitle: "¡Ya casi está!",
     almostThereMessage:
       "Tu registro está casi listo. ¡Muy pronto podrás terminar de configurar tu perfil!",
@@ -122,6 +123,14 @@ export const es: TranslationResource = {
     actionsA11y: "Acciones de la lista",
     closeItemModalA11y: "Cerrar ventana del artículo",
     closeEditWishlistA11y: "Cerrar ventana de edición de la lista",
+    closeCreateWishlistA11y: "Cerrar ventana de creación de la lista",
+    createFailed:
+      "Vaya, no hemos podido crear tu lista. ¿Lo intentamos otra vez?",
+    noWishlist: {
+      title: "Todavía no tienes ninguna lista",
+      body: "Crea una para compartir lo que te haría ilusión. O usa Wishin solo para marcar los regalos que compras de las listas de otras personas.",
+      create: "Crear mi lista",
+    },
     shareMessage: "Echa un vistazo a mi lista «{{title}}» en Wishin",
     linkCopied: "¡Enlace copiado! Ya puedes compartirlo 🎉",
     shareFailedTitle: "Vaya, no hemos podido compartirla",
@@ -226,6 +235,14 @@ export const es: TranslationResource = {
     purchase: {
       success:
         "¡Genial! Has marcado 1 x {{name}} como comprado. ¡Qué buen regalo! 🎁",
+      successAfterSignIn:
+        "¡Ya has iniciado sesión y hemos marcado 1 x {{name}} como comprado! 🎁",
+      ownWishlist:
+        "Esta es tu propia lista, así que no hemos marcado nada como comprado.",
+      noLongerAvailable:
+        "{{name}} ya no está disponible, así que no lo hemos marcado como comprado.",
+      itemGone:
+        "El regalo que elegiste ya no está disponible, así que no lo hemos marcado como comprado.",
       undone: "¡Hecho! Hemos deshecho la compra.",
       failedTitle: "Vaya, no hemos podido marcarlo",
       undoFailedTitle: "Vaya, no hemos podido deshacerlo",
