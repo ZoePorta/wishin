@@ -24,7 +24,7 @@ wishin/
 │   ├── provision.ts        — Creates/migrates Appwrite collections
 │   └── seed.ts             — Seeds dev data
 └── docs/
-    └── adr/                — 35 ADRs (next: 036)
+    └── adr/                — 36 ADRs (next: 037)
 ```
 
 Package manager: `pnpm@10.28.1`. Workspace defined in `pnpm-workspace.yaml`.
@@ -214,7 +214,7 @@ Domain tests live alongside source: `*.spec.ts` next to `*.ts`. Infrastructure h
 
 ## ADR Process
 
-ADRs live in `docs/adr/` — 35 exist (last: `035-web-sessions-without-third-party-cookies.md`). Next number: **036**.
+ADRs live in `docs/adr/` — 36 exist (last: `036-optional-wishlist-and-purchase-after-sign-in.md`). Next number: **037**.
 
 Rules:
 1. Check last ADR number in `docs/adr/` before assigning a new one
