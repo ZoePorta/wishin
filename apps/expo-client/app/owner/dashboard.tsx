@@ -610,6 +610,7 @@ export default function OwnerDashboard() {
                   setIsCreateModalVisible(false);
                 }}
                 accessibilityLabel={t("dashboard.closeCreateWishlistA11y")}
+                style={commonStyles.minimumTouchTarget}
               />
             </View>
             <WishlistForm

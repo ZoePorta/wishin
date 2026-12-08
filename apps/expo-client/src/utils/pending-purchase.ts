@@ -171,3 +171,31 @@ export function discardPendingPurchaseOnPageRestore(
     win.removeEventListener("pageshow", onPageShow);
   };
 }
+
+/** The parts of the user context that {@link shouldDiscardPendingPurchase} looks at. */
+export interface PendingPurchaseSessionState {
+  /** Whether the user is still being loaded. */
+  loading: boolean;
+  /** Whether the session is known: not loading and not left indeterminate by a failed refresh. */
+  isSessionReliable: boolean;
+  /** The kind of session, or `null` if there is none. */
+  sessionType: "anonymous" | "registered" | "incomplete" | null;
+}
+
+/**
+ * Decides whether a saved purchase belongs to an abandoned sign-in and must be discarded.
+ *
+ * Only a confirmed session without a registered user proves that the sign-in did not happen.
+ * While loading, or when a refresh failed (e.g. a network error right after Google sign-in),
+ * the session is unknown, so the purchase is kept for when it resolves.
+ *
+ * @param state - The current user context state.
+ * @returns `true` if the purchase must be discarded.
+ */
+export function shouldDiscardPendingPurchase({
+  loading,
+  isSessionReliable,
+  sessionType,
+}: PendingPurchaseSessionState): boolean {
+  return !loading && isSessionReliable && sessionType !== "registered";
+}

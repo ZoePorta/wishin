@@ -38,6 +38,11 @@ export const es: TranslationResource = {
     emailLabel: "Correo electrónico",
     passwordLabel: "Contraseña",
     togglePasswordVisibility: "Mostrar u ocultar contraseña",
+    sessionNotReady: {
+      title: "Ya has iniciado sesión",
+      message:
+        "Pero no hemos podido cargar tu cuenta. Inténtalo de nuevo en un momento.",
+    },
     login: {
       title: "¡Hola de nuevo!",
       subtitle: "¡Qué alegría verte por aquí! Entra y sigue con tus listas.",
@@ -245,6 +250,9 @@ export const es: TranslationResource = {
         "El regalo que elegiste ya no está disponible, así que no lo hemos marcado como comprado.",
       undone: "¡Hecho! Hemos deshecho la compra.",
       failedTitle: "Vaya, no hemos podido marcarlo",
+      failedAfterSignInTitle:
+        "Ya has iniciado sesión, pero no hemos podido marcarlo",
+      tapAgain: "Cuando puedas, vuelve a pulsar «¡lo tengo!» en {{name}}.",
       undoFailedTitle: "Vaya, no hemos podido deshacerlo",
       guestSessionFailed:
         "No hemos podido prepararte una sesión de invitado. ¿Lo intentamos otra vez?",

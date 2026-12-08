@@ -36,6 +36,11 @@ export const en = {
     emailLabel: "Email",
     passwordLabel: "Password",
     togglePasswordVisibility: "Toggle password visibility",
+    sessionNotReady: {
+      title: "You're signed in",
+      message:
+        "But we couldn't load your account. Please try again in a moment.",
+    },
     login: {
       title: "Welcome Back!",
       subtitle: "Hi there! Great to see you. Log in to manage your wishlists.",
@@ -233,6 +238,8 @@ export const en = {
         "The gift you picked is no longer available, so we didn't mark it as purchased.",
       undone: "Purchase undone successfully.",
       failedTitle: "Purchase Failed",
+      failedAfterSignInTitle: "You're signed in, but we couldn't mark it",
+      tapAgain: 'When you can, tap "got it!" on {{name}} again.',
       undoFailedTitle: "Undo Failed",
       guestSessionFailed: "Failed to create guest session.",
     },

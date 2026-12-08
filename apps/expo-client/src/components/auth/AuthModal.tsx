@@ -1,6 +1,13 @@
 import React, { useCallback, useState } from "react";
-import { StyleSheet, Platform } from "react-native";
-import { Portal, Modal, IconButton, useTheme } from "react-native-paper";
+import { StyleSheet, Platform, View } from "react-native";
+import {
+  Portal,
+  Modal,
+  IconButton,
+  Button,
+  Text,
+  useTheme,
+} from "react-native-paper";
 import * as WebBrowser from "expo-web-browser";
 import { makeRedirectUri } from "expo-auth-session";
 import { AuthPanel } from "./AuthPanel";
@@ -23,6 +30,12 @@ import {
   isExpectedAuthError,
 } from "../../utils/auth-errors";
 import { reportError } from "../../utils/observability";
+import { refreshSessionAfterSignIn } from "../../utils/session-after-sign-in";
+import { createOperationTracker } from "../../utils/operation-tracker";
+import {
+  clearPendingPurchase,
+  getSessionStorage,
+} from "../../utils/pending-purchase";
 
 /**
  * Props for the authentication modal.
@@ -67,6 +80,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [loginError, setLoginError] = useState<string | null>(null);
   const [registerError, setRegisterError] = useState<string | null>(null);
   const [lastVisible, setLastVisible] = useState(false);
+  // Signed in, but the user could not be loaded afterwards: offer to retry the load.
+  const [sessionNotReady, setSessionNotReady] = useState(false);
+  const [retryingSession, setRetryingSession] = useState(false);
+  // Closing or reopening the modal makes a sign-in still in progress stale.
+  const operations = React.useRef(createOperationTracker()).current;
 
   // Memoize use cases
   const registerUseCase = React.useMemo(
@@ -84,25 +102,64 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     [profileRepo, logger],
   );
 
+  /**
+   * Finishes a successful sign-in: loads the user (retrying only the load, never the sign-in)
+   * and closes the modal once the session is ready. If it never gets ready, the modal stays
+   * open with a retry, so anything waiting for the session (a purchase) isn't silently lost.
+   *
+   * @param isCurrent - Whether this sign-in still applies; a stale result is ignored.
+   * @returns Resolves once the modal closed or the retry is shown; never throws.
+   */
+  const finishSignIn = useCallback(
+    async (isCurrent: () => boolean) => {
+      const userId = await refreshSessionAfterSignIn(refetch);
+      // The modal was closed or reopened meanwhile: this result is for an earlier attempt.
+      if (!isCurrent()) return;
+      if (!userId) {
+        setSessionNotReady(true);
+        return;
+      }
+      setSessionNotReady(false);
+      onAuthenticated?.();
+      onDismiss();
+    },
+    [refetch, onAuthenticated, onDismiss],
+  );
+
+  const handleRetrySession = useCallback(async () => {
+    const isCurrent = operations.start();
+    setRetryingSession(true);
+    try {
+      await finishSignIn(isCurrent);
+    } finally {
+      // A retry left over from before the modal was reopened must not touch the new one.
+      if (isCurrent()) setRetryingSession(false);
+    }
+  }, [finishSignIn, operations]);
+
   // Reset state when visibility changes
   React.useEffect(() => {
+    if (visible !== lastVisible) operations.invalidate();
     if (visible && !lastVisible) {
       setLoginError(null);
       setRegisterError(null);
       setLoading(false);
+      setSessionNotReady(false);
+      setRetryingSession(false);
     }
     setLastVisible(visible);
-  }, [visible, lastVisible]);
+  }, [visible, lastVisible, operations]);
 
   const handleLogin = useCallback(
     async (email: string, password: string) => {
+      const isCurrent = operations.start();
       setLoading(true);
       setLoginError(null);
+      // A purchase saved before a Google sign-in that never came back is not this sign-in's (ADR 036).
+      clearPendingPurchase(getSessionStorage());
       try {
         await loginUseCase.execute({ email, password });
-        await refetch();
-        onAuthenticated?.();
-        onDismiss();
+        await finishSignIn(isCurrent);
       } catch (error: unknown) {
         console.error("Login failed:", error);
         if (!isExpectedAuthError(error)) {
@@ -113,18 +170,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         setLoading(false);
       }
     },
-    [loginUseCase, refetch, onAuthenticated, onDismiss, t],
+    [loginUseCase, finishSignIn, operations, t],
   );
 
   const handleRegister = useCallback(
     async (email: string, password: string, username: string) => {
+      const isCurrent = operations.start();
       setLoading(true);
       setRegisterError(null);
+      clearPendingPurchase(getSessionStorage());
       try {
         await registerUseCase.execute({ email, password, username });
-        await refetch();
-        onAuthenticated?.();
-        onDismiss();
+        await finishSignIn(isCurrent);
       } catch (error: unknown) {
         console.error("Registration failed:", error);
         if (!isExpectedAuthError(error)) {
@@ -135,7 +192,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         setLoading(false);
       }
     },
-    [registerUseCase, refetch, onAuthenticated, onDismiss, t],
+    [registerUseCase, finishSignIn, operations, t],
   );
 
   /**
@@ -148,6 +205,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
    * @throws {Error} If the OAuth URL generation, browser session, or flow completion fails.
    */
   const handleGoogleSignIn = useCallback(async () => {
+    const isCurrent = operations.start();
     const url = await authRepo.getGoogleOAuthUrl();
 
     if (Platform.OS === "web") {
@@ -177,16 +235,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       authResult.name,
       authResult.isNewUser,
     );
-    await refetch();
-    onAuthenticated?.();
-    onDismiss();
+    await finishSignIn(isCurrent);
   }, [
     authRepo,
     ensureProfileUseCase,
-    refetch,
-    onAuthenticated,
+    finishSignIn,
     onBeforeRedirect,
-    onDismiss,
+    operations,
   ]);
 
   return (
@@ -206,15 +261,47 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           onPress={onDismiss}
           style={styles.closeButton}
         />
-        <AuthPanel
-          onLogin={handleLogin}
-          onRegister={handleRegister}
-          onGoogleSignIn={handleGoogleSignIn}
-          loading={loading}
-          loginError={loginError}
-          registerError={registerError}
-          initialMode={initialMode}
-        />
+        {sessionNotReady ? (
+          <View style={styles.sessionNotReady}>
+            <Text
+              variant="titleLarge"
+              accessibilityRole="header"
+              style={styles.sessionNotReadyText}
+            >
+              {t("auth.sessionNotReady.title")}
+            </Text>
+            <Text
+              variant="bodyMedium"
+              style={[
+                styles.sessionNotReadyText,
+                { color: theme.colors.onSurfaceVariant },
+              ]}
+            >
+              {t("auth.sessionNotReady.message")}
+            </Text>
+            <Button
+              mode="contained"
+              onPress={() => {
+                void handleRetrySession();
+              }}
+              loading={retryingSession}
+              disabled={retryingSession}
+              contentStyle={commonStyles.minimumTouchTarget}
+            >
+              {t("common.retry")}
+            </Button>
+          </View>
+        ) : (
+          <AuthPanel
+            onLogin={handleLogin}
+            onRegister={handleRegister}
+            onGoogleSignIn={handleGoogleSignIn}
+            loading={loading}
+            loginError={loginError}
+            registerError={registerError}
+            initialMode={initialMode}
+          />
+        )}
       </Modal>
     </Portal>
   );
@@ -227,6 +314,16 @@ const styles = StyleSheet.create({
     borderRadius: 28,
     overflow: "hidden",
     minHeight: 400,
+  },
+  sessionNotReady: {
+    flex: 1,
+    justifyContent: "center",
+    padding: 24,
+    paddingTop: 64, // Clear of the close button
+    gap: 16,
+  },
+  sessionNotReadyText: {
+    textAlign: "center",
   },
   closeButton: {
     position: "absolute",

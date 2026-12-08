@@ -43,7 +43,7 @@ The saved purchase is kept on a short leash, so it can never mark something the 
 
 - It expires after **15 minutes**.
 - It is **taken once**: reading it to complete the purchase removes it.
-- It is **removed when Google sign-in fails**, is cancelled, or is abandoned (e.g. with the browser's Back button): it only counts if the first session resolved after it is a registered one, and it is discarded when the browser restores the page from its back-forward cache (`pageshow` with `persisted`), where nothing reloads to notice. So a later, unrelated sign-in does not complete it.
+- It is **removed when Google sign-in fails**, is cancelled, or is abandoned (e.g. with the browser's Back button): it only counts if the first session resolved after it is a registered one (a session left indeterminate by a failed refresh keeps it until it resolves), and it is discarded when the browser restores the page from its back-forward cache (`pageshow` with `persisted`), where nothing reloads to notice. It is also removed when an email sign-in or registration starts, which never uses it. So a later, unrelated sign-in does not complete it.
 - Its ids are validated before building the route, so a tampered value cannot redirect elsewhere.
 - If storage is blocked, nothing is saved: the user is simply not taken back, as before.
 

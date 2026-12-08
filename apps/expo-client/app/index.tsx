@@ -18,6 +18,7 @@ import {
   clearPendingPurchase,
   getSessionStorage,
   peekPendingPurchase,
+  shouldDiscardPendingPurchase,
 } from "../src/utils/pending-purchase";
 import { LandingPage } from "../src/features/landing/LandingPage.web";
 import { useTranslation } from "react-i18next";
@@ -30,7 +31,12 @@ import { getAuthErrorMessage } from "../src/utils/auth-errors";
 export default function Index() {
   const theme = useTheme();
   const { t } = useTranslation();
-  const { sessionType, loading: userLoading, refetch } = useUser();
+  const {
+    sessionType,
+    loading: userLoading,
+    isSessionReliable,
+    refetch,
+  } = useUser();
   const authRepo = useAuthRepository();
   const profileRepo = useProfileRepository();
   const logger = useLogger();
@@ -124,8 +130,15 @@ export default function Index() {
 
   // Redirection logic
   useEffect(() => {
-    if (!userLoading && sessionType !== "registered") {
+    if (
+      shouldDiscardPendingPurchase({
+        loading: userLoading,
+        isSessionReliable,
+        sessionType,
+      })
+    ) {
       // No sign-in came back from Google: a saved purchase belongs to an abandoned attempt.
+      // An indeterminate session (e.g. a network error) keeps it for when it resolves.
       clearPendingPurchase(getSessionStorage());
     }
     if (!userLoading && sessionType === "registered") {
@@ -137,7 +150,14 @@ export default function Index() {
         router.replace("/owner/dashboard");
       }
     }
-  }, [userLoading, sessionType, router, normalizedRedirect, returnWishlistId]);
+  }, [
+    userLoading,
+    isSessionReliable,
+    sessionType,
+    router,
+    normalizedRedirect,
+    returnWishlistId,
+  ]);
 
   if (userLoading) {
     return (
