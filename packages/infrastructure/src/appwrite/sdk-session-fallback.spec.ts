@@ -132,6 +132,39 @@ describe("react-native-appwrite session fallback (patched)", () => {
     expect(sentHeaders(fetchMock, 1)["X-Fallback-Cookies"]).toBe(FALLBACK);
   });
 
+  it("still sends the request when storage is blocked", async () => {
+    // Some browser policies make even reading `window.localStorage` throw a SecurityError.
+    vi.stubGlobal("window", {
+      get localStorage(): never {
+        throw new DOMException("The operation is insecure.", "SecurityError");
+      },
+      console: { warn: vi.fn() },
+    });
+    fetchMock.mockResolvedValue(jsonResponse(200, { $id: "user-1" }));
+
+    await account().get();
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(sentHeaders(fetchMock, 0)["X-Fallback-Cookies"]).toBeUndefined();
+  });
+
+  it("still sends the request when reading the stored session fails", async () => {
+    vi.stubGlobal("window", {
+      localStorage: {
+        ...storage,
+        getItem: () => {
+          throw new DOMException("The operation is insecure.", "SecurityError");
+        },
+      },
+      console: { warn: vi.fn() },
+    });
+    fetchMock.mockResolvedValue(jsonResponse(200, { $id: "user-1" }));
+
+    await account().get();
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
   it("sends nothing when no session is stored", async () => {
     fetchMock.mockResolvedValue(jsonResponse(401, { message: "unauthorized" }));
 

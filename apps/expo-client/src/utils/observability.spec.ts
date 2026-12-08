@@ -23,6 +23,7 @@ import {
   buildSentryOptions,
   identifyUser,
   initObservability,
+  isReportingEnabled,
   observability,
   logger,
   reportError,
@@ -157,6 +158,22 @@ describe("observability", () => {
         }),
       ).toBe(false);
       expect(sentry.init).not.toHaveBeenCalled();
+    });
+
+    it("tells whether errors are being reported", () => {
+      initObservability({
+        dsn: DSN,
+        environment: "production",
+        platform: "web",
+      });
+      expect(isReportingEnabled()).toBe(true);
+
+      initObservability({
+        dsn: "",
+        environment: "production",
+        platform: "web",
+      });
+      expect(isReportingEnabled()).toBe(false);
     });
   });
 

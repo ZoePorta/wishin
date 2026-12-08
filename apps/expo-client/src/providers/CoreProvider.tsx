@@ -26,6 +26,7 @@ import { UniversalAlert } from "../utils/Alert";
 import { i18n } from "../i18n";
 import { getOAuthErrorMessage } from "../utils/auth-errors";
 import { logger, observability, reportError } from "../utils/observability";
+import { takeOAuthCallbackUrl } from "../utils/oauth-callback-url";
 import { isExpectedAuthError } from "../utils/auth-errors";
 
 /**
@@ -172,7 +173,9 @@ export const CoreProvider: React.FC<CoreProviderProps> = ({
 
         // Web OAuth Callback Capture
         if (Platform.OS === "web" && typeof window !== "undefined") {
-          const params = new URLSearchParams(window.location.search);
+          // The credentials were already taken out of the address bar before Sentry started.
+          const callbackUrl = takeOAuthCallbackUrl() ?? window.location.href;
+          const params = new URL(callbackUrl).searchParams;
           const userId = params.get("userId");
           const secret = params.get("secret");
 
@@ -197,8 +200,8 @@ export const CoreProvider: React.FC<CoreProviderProps> = ({
           ) {
             // Appwrite may redirect back with `?error=` instead of credentials; completeGoogleOAuth surfaces it as OAuthCallbackError
             try {
-              const verbatimUrl = window.location.href;
-              // Strip the sensitive query parameters from the URL safely
+              const verbatimUrl = callbackUrl;
+              // Strip any remaining callback parameters from the URL
               const newUrl =
                 window.location.protocol +
                 "//" +

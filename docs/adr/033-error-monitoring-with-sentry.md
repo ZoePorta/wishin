@@ -20,6 +20,8 @@ This surfaced with a real report: a user could not upload a gallery image to an 
    - `sendDefaultPii: false`: no IP address, cookies or concrete route parameters.
    - The user is identified by **Appwrite user ID only** (`identifyUser`, set from `UserContext`), never by email or name, so a user's report can still be traced.
    - Session Replay **masks all text and media**, and records **only sessions with an error** (`replaysSessionSampleRate: 0`, `replaysOnErrorSampleRate: 1`).
+   - Masking does not hide URLs, which the replay records when it starts. The Google sign-in callback (`?userId=…&secret=…`) is therefore removed from the address bar **before** Sentry starts (`stripOAuthCallbackCredentials`), and `CoreProvider` reads it from memory.
+   - Users are told that we have been notified, and given a reference code, only when Sentry is enabled (`isReportingEnabled`).
 6. **Sampling.** All errors are sent. Traces are sampled at 100 % outside production and 10 % in production, to stay within the free plan.
 7. **A single adapter module**, `apps/expo-client/src/utils/observability.ts`, is the only place that imports the SDK. It provides:
    - `logger` (domain `Logger`): console plus Sentry Logs for info, warn and error; debug stays local.

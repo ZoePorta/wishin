@@ -3,6 +3,7 @@ import { View, StyleSheet } from "react-native";
 import { Text, Button, Surface, useTheme, Icon } from "react-native-paper";
 import { useTranslation } from "react-i18next";
 import { createSharedErrorStyles } from "./error-screen.styles";
+import { isReportingEnabled } from "../../utils/observability";
 
 interface Props {
   /** Callback to retry the operation that failed. */
@@ -11,7 +12,8 @@ interface Props {
 
 /**
  * Fallback screen for configuration errors.
- * Displays a clear message when environment variables are missing.
+ * Shown for any startup failure: tells the user it is not their fault and, only when errors
+ * reach Sentry, that we have been notified.
  * Uses Material Design 3 components.
  *
  * @param {Props} props - The component props.
@@ -38,6 +40,7 @@ export function ConfigErrorScreen({ onRetry }: Props) {
         </Text>
         <Text variant="bodyMedium" style={styles.message}>
           {t("errorScreens.configMessage")}
+          {isReportingEnabled() ? ` ${t("errorScreens.configReported")}` : ""}
         </Text>
 
         {onRetry && (

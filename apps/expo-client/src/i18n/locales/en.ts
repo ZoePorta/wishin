@@ -279,8 +279,8 @@ export const en = {
       "It's not you: our server couldn't save the image. Please try again in a few minutes.",
     unknownTitle: "Oops, that's on us",
     unknownMessage:
-      "It's not you: something went wrong on our side and we've been notified. You can try again.",
-    reference: "Reference code: {{reference}}",
+      "It's not you: something went wrong on our side. You can try again.",
+    reference: "We've been notified. Reference code: {{reference}}",
   },
   errors: {
     nameTooShort:
@@ -307,7 +307,8 @@ export const en = {
       "An unexpected error occurred. Please try restarting the application.",
     configTitle: "We couldn't start",
     configMessage:
-      "It's not you: something went wrong on our side while starting Wishin, and we've been notified. Please try again in a moment.",
+      "It's not you: something went wrong on our side while starting Wishin. Please try again in a moment.",
+    configReported: "We've been notified.",
     tryAgain: "Try Again",
   },
 };

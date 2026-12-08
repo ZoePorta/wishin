@@ -22,8 +22,9 @@ Appwrite has a fallback for this case. The server returns the session in an `X-F
 
 1. **Patch the SDK** (`patches/react-native-appwrite@0.25.0.patch`): on every request, when `localStorage` holds `cookieFallback`, send it as `X-Fallback-Cookies`, like the official web SDK.
    - The patch covers the `cjs` and `esm` builds and `src`.
+   - If the browser blocks storage (reading `localStorage` throws), requests go out without the fallback instead of failing.
    - `sdk-session-fallback.spec.ts` runs the installed SDK build against a stubbed `fetch`, so it fails if the patch is lost on an upgrade.
-2. **Forget the stored session on logout.** `AppwriteAuthRepository.logout` removes `cookieFallback` even if the server call fails, so a dead session is never sent again.
+2. **Forget the stored session on logout.** `AppwriteAuthRepository.logout` removes `cookieFallback` even if the server call fails, so a dead session is never sent again. The UI then always reloads the user (`logOutAndReconcile`), so it does not keep showing a session that no longer works.
 3. **Serve the Appwrite API from the app's own domain in production** (`api.wishin.es`, an Appwrite custom domain). There the session cookie is first-party for `wishin.es`, and Safari keeps it. This is the setup Appwrite recommends; the fallback then only serves other hosts, such as branch deployments.
 4. **Keep recognizing existing image URLs.** Images stored before the endpoint change point to `fra.cloud.appwrite.io`. `AppwriteStorageRepository.extractFileId` also accepts Appwrite Cloud hosts (`*.cloud.appwrite.io`), still checking project, bucket and path, so deleting an item still removes its image.
 5. **The startup error screen no longer blames environment variables.** It is shown for any startup failure, so its message now says that the problem is on our side and that it has been reported.
