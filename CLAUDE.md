@@ -24,7 +24,7 @@ wishin/
 │   ├── provision.ts        — Creates/migrates Appwrite collections
 │   └── seed.ts             — Seeds dev data
 └── docs/
-    └── adr/                — 34 ADRs (next: 035)
+    └── adr/                — 35 ADRs (next: 036)
 ```
 
 Package manager: `pnpm@10.28.1`. Workspace defined in `pnpm-workspace.yaml`.
@@ -110,7 +110,7 @@ This means changes to packages are picked up immediately in dev without a build 
 ## Appwrite & Environment Variables
 
 ```bash
-EXPO_PUBLIC_APPWRITE_ENDPOINT=https://fra.cloud.appwrite.io/v1
+EXPO_PUBLIC_APPWRITE_ENDPOINT=https://api.wishin.es/v1
 EXPO_PUBLIC_APPWRITE_PROJECT_ID=<id>
 EXPO_PUBLIC_APPWRITE_DATABASE_ID=wishin
 EXPO_PUBLIC_APPWRITE_STORAGE_BUCKET_ID=<id>
@@ -171,6 +171,7 @@ Domain tests live alongside source: `*.spec.ts` next to `*.ts`. Infrastructure h
 **Active patches** (applied automatically by pnpm, registered in `pnpm-workspace.yaml`; tied to the exact version, so regenerate or drop them when upgrading):
 - `patches/react-native-paper@5.15.0.patch` — fixes `FABGroup` crashing on web by setting `accessibilityRole="none"` on web (upstream bug).
 - `patches/expo-image-picker@17.0.10.patch` — on web, picking an unsupported file type threw inside the picker's `change` listener, so its promise never settled. The patch makes it reject (and always removes the hidden input).
+- `patches/react-native-appwrite@0.25.0.patch` — on web, sends the session stored in `localStorage` (`cookieFallback`) back as `X-Fallback-Cookies`, like the official web SDK. Without it, Safari (which blocks Appwrite's third-party session cookie) loses the session right after login (ADR 035). Guarded by `sdk-session-fallback.spec.ts`.
 
 ---
 
@@ -209,7 +210,7 @@ Domain tests live alongside source: `*.spec.ts` next to `*.ts`. Infrastructure h
 
 ## ADR Process
 
-ADRs live in `docs/adr/` — 34 exist (last: `034-explaining-image-upload-failures.md`). Next number: **035**.
+ADRs live in `docs/adr/` — 35 exist (last: `035-web-sessions-without-third-party-cookies.md`). Next number: **036**.
 
 Rules:
 1. Check last ADR number in `docs/adr/` before assigning a new one

@@ -16,6 +16,20 @@ import type {
 import type { SessionAwareRepository } from "./session-aware-repository.interface";
 
 /**
+ * Forgets the session the Appwrite SDK stores in localStorage (`cookieFallback`) for browsers
+ * that block its third-party cookie, such as Safari (ADR 035). No-op outside the browser.
+ */
+function forgetFallbackSession(): void {
+  try {
+    if (typeof window !== "undefined" && "localStorage" in window) {
+      window.localStorage.removeItem("cookieFallback");
+    }
+  } catch {
+    // Storage can be unavailable (e.g. blocked); nothing to forget then.
+  }
+}
+
+/**
  * Appwrite implementation of the AuthRepository and UserRepository.
  */
 export class AppwriteAuthRepository
@@ -485,15 +499,21 @@ export class AppwriteAuthRepository
 
   /**
    * Logs out the current user session.
+   * The session stored locally for browsers without third-party cookies is forgotten even if
+   * the server call fails, so a dead session is never sent again (ADR 035).
    *
    * @returns A Promise that resolves when the logout is complete.
    * @throws {AppwriteException} If session deletion fails.
    */
   async logout(): Promise<void> {
-    await this.account.deleteSession({
-      sessionId: "current",
-    });
-    this.invalidateSessionCache();
+    try {
+      await this.account.deleteSession({
+        sessionId: "current",
+      });
+    } finally {
+      this.invalidateSessionCache();
+      forgetFallbackSession();
+    }
   }
 
   /**

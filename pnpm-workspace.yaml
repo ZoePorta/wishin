@@ -8,4 +8,5 @@ onlyBuiltDependencies:
 
 patchedDependencies:
   expo-image-picker@17.0.10: patches/expo-image-picker@17.0.10.patch
+  react-native-appwrite@0.25.0: patches/react-native-appwrite@0.25.0.patch
   react-native-paper@5.15.0: patches/react-native-paper@5.15.0.patch

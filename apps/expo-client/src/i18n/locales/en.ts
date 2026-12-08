@@ -305,9 +305,9 @@ export const en = {
     generalTitle: "Something went wrong",
     generalMessage:
       "An unexpected error occurred. Please try restarting the application.",
-    configTitle: "Configuration Error",
+    configTitle: "We couldn't start",
     configMessage:
-      "It seems like some required environment variables are missing. Please ensure your .env file is correctly configured with Appwrite credentials.",
+      "It's not you: something went wrong on our side while starting Wishin, and we've been notified. Please try again in a moment.",
     tryAgain: "Try Again",
   },
 };
