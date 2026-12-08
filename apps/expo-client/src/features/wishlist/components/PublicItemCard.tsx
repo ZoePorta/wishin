@@ -24,6 +24,7 @@ import { PriorityBadge } from "./PriorityBadge";
 import { ItemDetailModal } from "./ItemDetailModal";
 import { useTranslation } from "react-i18next";
 import { mapErrorToMessage } from "../utils/error-mapper";
+import { purchaseFailureAlert } from "../utils/purchase-failure";
 import type { ItemChange } from "../utils/pending-item-sync";
 import {
   getSessionStorage,
@@ -216,7 +217,11 @@ export const PublicItemCard: React.FC<PublicItemCardProps> = ({
       } catch (err: unknown) {
         // usePurchaseItem (via useAsyncActionEx) re-throws errors, so we catch them here
         console.error("Failed to purchase item:", err);
-        Alert.alert(t("item.purchase.failedTitle"), mapErrorToMessage(err, t));
+        const { title, message } = purchaseFailureAlert(err, t, {
+          afterSignIn,
+          itemName: item.name,
+        });
+        Alert.alert(title, message);
       }
     },
     [
