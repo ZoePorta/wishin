@@ -19,6 +19,7 @@ import {
   classifySessionRefreshError,
 } from "../utils/session-refresh-errors";
 import { isNetworkError } from "@wishin/infrastructure";
+import { createOperationTracker } from "../utils/operation-tracker";
 
 interface UserContextValue {
   /** The unique identifier of the current user, or null if not loaded yet. */
@@ -69,8 +70,18 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [sessionIndeterminate, setSessionIndeterminate] = useState(false);
+  // Only the latest fetch may update the user: an older one that resolves later (e.g. a sign-in
+  // retry left running after its modal closed) would overwrite a newer identity.
+  const fetches = React.useRef(createOperationTracker()).current;
 
+  /**
+   * Loads the current user and session type into the context.
+   *
+   * @returns The user ID, or `null` if there is none, loading failed, or a newer fetch started
+   *   meanwhile (its result was not applied).
+   */
   const fetchUser = useCallback(async () => {
+    const isCurrent = fetches.start();
     setLoading(true);
     setError(null);
     let timeoutId: NodeJS.Timeout | null = null;
@@ -89,6 +100,7 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
         ]),
         timeoutPromise,
       ]);
+      if (!isCurrent()) return null;
       setUserId(id);
       setSessionType(type);
       setSessionIndeterminate(false);
@@ -101,6 +113,7 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
       if (report) {
         reportError(err, undefined, { flow: "session_refresh" });
       }
+      if (!isCurrent()) return null;
 
       const message =
         err instanceof Error ? err.message : "Failed to fetch user session";
@@ -122,9 +135,10 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
       if (timeoutId !== null) {
         clearTimeout(timeoutId);
       }
-      setLoading(false);
+      // A newer fetch is still running: it ends the loading state.
+      if (isCurrent()) setLoading(false);
     }
-  }, [repository]);
+  }, [repository, fetches]);
 
   const loginAsGuest = useCallback(async () => {
     if (userId) return;
