@@ -25,6 +25,12 @@ import {
   initObservability,
   navigationIntegration,
 } from "../src/utils/observability";
+import { stripOAuthCallbackCredentials } from "../src/utils/oauth-callback-url";
+
+// Before Sentry starts, so Session Replay never records the sign-in secret in the URL.
+stripOAuthCallbackCredentials(
+  Platform.OS === "web" && typeof window !== "undefined" ? window : undefined,
+);
 
 // Before anything renders, so errors during startup are captured too (ADR 033).
 initObservability({ ...Config.sentry, platform: Platform.OS });
