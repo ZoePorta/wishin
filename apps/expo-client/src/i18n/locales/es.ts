@@ -318,9 +318,9 @@ export const es: TranslationResource = {
     generalTitle: "Ups, algo ha salido mal",
     generalMessage:
       "Ha pasado algo que no esperábamos. Prueba a cerrar y volver a abrir la app, ¡seguro que se arregla!",
-    configTitle: "Error de configuración",
+    configTitle: "No hemos podido arrancar",
     configMessage:
-      "Parece que faltan algunas variables de entorno obligatorias. Comprueba que tu archivo .env tiene configuradas las credenciales de Appwrite.",
+      "No es culpa tuya: algo ha fallado por nuestra parte al iniciar Wishin y ya nos ha llegado el aviso. Vuelve a intentarlo en un momento.",
     tryAgain: "Volver a intentarlo",
   },
 };

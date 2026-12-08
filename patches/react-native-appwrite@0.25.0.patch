@@ -1,0 +1,59 @@
+diff --git a/dist/cjs/sdk.js b/dist/cjs/sdk.js
+index 76c7038aa9280b5caa13bee687771f099fae7059..93030b6ffbfad695874228087437bbfeaea90588 100644
+--- a/dist/cjs/sdk.js
++++ b/dist/cjs/sdk.js
+@@ -460,6 +460,15 @@ class Client {
+             method = method.toUpperCase();
+             headers = Object.assign({}, this.headers, headers);
+             headers.Origin = `appwrite-${reactNative.Platform.OS}://${this.config.platform}`;
++            // Patched (wishin): send the session the SDK stored in localStorage (see below, on
++            // responses) back as X-Fallback-Cookies, like the official web SDK does. Without this,
++            // browsers that block third-party cookies (Safari) lose the session right after login.
++            if (typeof window !== 'undefined' && window.localStorage) {
++                const storedFallback = window.localStorage.getItem('cookieFallback');
++                if (storedFallback) {
++                    headers['X-Fallback-Cookies'] = storedFallback;
++                }
++            }
+             let options = {
+                 method,
+                 headers,
+diff --git a/dist/esm/sdk.js b/dist/esm/sdk.js
+index 37e13bbc7feda9ae7a9163306aaf18561c66bc59..6512727717b1aa4856d063490b5e1b92f0d05394 100644
+--- a/dist/esm/sdk.js
++++ b/dist/esm/sdk.js
+@@ -435,6 +435,15 @@ class Client {
+             method = method.toUpperCase();
+             headers = Object.assign({}, this.headers, headers);
+             headers.Origin = `appwrite-${Platform.OS}://${this.config.platform}`;
++            // Patched (wishin): send the session the SDK stored in localStorage (see below, on
++            // responses) back as X-Fallback-Cookies, like the official web SDK does. Without this,
++            // browsers that block third-party cookies (Safari) lose the session right after login.
++            if (typeof window !== 'undefined' && window.localStorage) {
++                const storedFallback = window.localStorage.getItem('cookieFallback');
++                if (storedFallback) {
++                    headers['X-Fallback-Cookies'] = storedFallback;
++                }
++            }
+             let options = {
+                 method,
+                 headers,
+diff --git a/src/client.ts b/src/client.ts
+index d6bfc9fe960c6cdb5560fa3b324a389190eaea39..f4fd56ffa2f579e591e3ba1ddc119e79a7084b3b 100644
+--- a/src/client.ts
++++ b/src/client.ts
+@@ -512,6 +512,14 @@ class Client {
+ 
+         headers = Object.assign({}, this.headers, headers);
+         headers.Origin = `appwrite-${Platform.OS}://${this.config.platform}`
++        // Patched (wishin): send the session stored in localStorage back as X-Fallback-Cookies,
++        // like the official web SDK. Browsers that block third-party cookies (Safari) need it.
++        if (typeof window !== 'undefined' && window.localStorage) {
++            const storedFallback = window.localStorage.getItem('cookieFallback');
++            if (storedFallback) {
++                headers['X-Fallback-Cookies'] = storedFallback;
++            }
++        }
+ 
+         let options: RequestInit = {
+             method,

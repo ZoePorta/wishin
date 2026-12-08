@@ -10,6 +10,11 @@ import {
 import type { SessionAwareRepository } from "./session-aware-repository.interface";
 
 /**
+ * Appwrite Cloud API hosts (`cloud.appwrite.io` and regional ones such as `fra.cloud.appwrite.io`).
+ */
+const APPWRITE_CLOUD_HOST = /^(?:[a-z0-9-]+\.)?cloud\.appwrite\.io$/;
+
+/**
  * Represents the file object format expected by the Appwrite React Native SDK.
  */
 interface AppwriteLocalFile {
@@ -275,9 +280,15 @@ export class AppwriteStorageRepository
     try {
       const parsedUrl = new URL(url);
 
-      // Check if it's the correct endpoint
+      // Check if it's the correct endpoint. Appwrite Cloud hosts are accepted too: images saved
+      // before switching to a custom API domain keep their original host (ADR 035).
       const expectedEndpoint = new URL(this.endpoint);
-      if (parsedUrl.host !== expectedEndpoint.host) return null;
+      if (
+        parsedUrl.host !== expectedEndpoint.host &&
+        !APPWRITE_CLOUD_HOST.test(parsedUrl.host)
+      ) {
+        return null;
+      }
 
       // Normalize pathnames by removing trailing slashes for comparison
       const normalizePath = (p: string) => p.replace(/\/+$/, "");

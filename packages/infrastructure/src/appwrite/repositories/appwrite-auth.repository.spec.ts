@@ -1,4 +1,12 @@
-import { describe, it, expect, vi, beforeEach, type Mock } from "vitest";
+import {
+  describe,
+  it,
+  expect,
+  vi,
+  beforeEach,
+  afterEach,
+  type Mock,
+} from "vitest";
 import { AppwriteAuthRepository } from "./appwrite-auth.repository";
 import { OAuthCallbackError, type Logger } from "@wishin/domain";
 import {
@@ -350,6 +358,33 @@ describe("AppwriteAuthRepository", () => {
       mockDeleteSession.mockResolvedValue({} as Models.Session);
       await repository.logout();
       expect(mockDeleteSession).toHaveBeenCalledWith({ sessionId: "current" });
+    });
+
+    describe("on web", () => {
+      let removeItem: ReturnType<typeof vi.fn>;
+
+      beforeEach(() => {
+        removeItem = vi.fn();
+        vi.stubGlobal("window", { localStorage: { removeItem } });
+      });
+
+      afterEach(() => {
+        vi.unstubAllGlobals();
+      });
+
+      it("forgets the session stored for browsers without third-party cookies", async () => {
+        mockDeleteSession.mockResolvedValue({} as Models.Session);
+        await repository.logout();
+        expect(removeItem).toHaveBeenCalledWith("cookieFallback");
+      });
+
+      it("forgets it even if the server could not delete the session", async () => {
+        mockDeleteSession.mockRejectedValue(
+          new AppwriteException("Unauthorized", 401),
+        );
+        await expect(repository.logout()).rejects.toThrow();
+        expect(removeItem).toHaveBeenCalledWith("cookieFallback");
+      });
     });
   });
 
