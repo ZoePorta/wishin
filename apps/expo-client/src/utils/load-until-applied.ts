@@ -29,3 +29,17 @@ export async function loadUntilApplied(
   }
   return null;
 }
+
+/**
+ * The user ID of a load, only if it reached the shared state.
+ *
+ * A superseded load's ID is not a ready session: the newer load may still fail and leave the
+ * session indeterminate. Returning `null` lets callers that wait for the session (sign-in
+ * before a purchase) retry instead of acting on state that isn't there.
+ *
+ * @param result - The load's result.
+ * @returns The ID if the load was applied, otherwise `null`.
+ */
+export function appliedUserId({ id, applied }: UserLoadResult): string | null {
+  return applied ? id : null;
+}

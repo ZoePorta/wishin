@@ -21,6 +21,7 @@ import {
 import { isNetworkError } from "@wishin/infrastructure";
 import { createOperationTracker } from "../utils/operation-tracker";
 import {
+  appliedUserId,
   loadUntilApplied,
   type UserLoadResult,
 } from "../utils/load-until-applied";
@@ -40,7 +41,7 @@ interface UserContextValue {
   loading: boolean;
   /** Error message if the user ID could not be fetched. */
   error: string | null;
-  /** Refetch the current user ID. */
+  /** Refetch the current user ID; `null` if none, failed, or superseded by a newer fetch. */
   refetch: () => Promise<string | null>;
   /** Explicitly login as a guest. */
   loginAsGuest: () => Promise<void>;
@@ -148,10 +149,13 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
   /**
    * Reloads the current user.
    *
-   * @returns The user ID, or `null` if there is none or loading failed. A load superseded by a
-   *   newer one still returns its ID, without applying it.
+   * @returns The user ID, or `null` if there is none, loading failed, or a newer load superseded
+   *   this one (its ID never reached the state, so it is not a ready session).
    */
-  const fetchUser = useCallback(async () => (await loadUser()).id, [loadUser]);
+  const fetchUser = useCallback(
+    async () => appliedUserId(await loadUser()),
+    [loadUser],
+  );
 
   const loginAsGuest = useCallback(async () => {
     if (userId) return;
