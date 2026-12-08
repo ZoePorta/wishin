@@ -1,59 +1,128 @@
 diff --git a/dist/cjs/sdk.js b/dist/cjs/sdk.js
-index 76c7038aa9280b5caa13bee687771f099fae7059..93030b6ffbfad695874228087437bbfeaea90588 100644
+index 76c7038aa9280b5caa13bee687771f099fae7059..09a337009786958f5ac87b4d4943fff4c42acfb3 100644
 --- a/dist/cjs/sdk.js
 +++ b/dist/cjs/sdk.js
-@@ -460,6 +460,15 @@ class Client {
+@@ -460,6 +460,20 @@ class Client {
              method = method.toUpperCase();
              headers = Object.assign({}, this.headers, headers);
              headers.Origin = `appwrite-${reactNative.Platform.OS}://${this.config.platform}`;
 +            // Patched (wishin): send the session the SDK stored in localStorage (see below, on
 +            // responses) back as X-Fallback-Cookies, like the official web SDK does. Without this,
 +            // browsers that block third-party cookies (Safari) lose the session right after login.
-+            if (typeof window !== 'undefined' && window.localStorage) {
-+                const storedFallback = window.localStorage.getItem('cookieFallback');
++            // Storage can be blocked (SecurityError): then send the request without the fallback.
++            try {
++                const storedFallback = typeof window !== 'undefined' && window.localStorage
++                    ? window.localStorage.getItem('cookieFallback')
++                    : null;
 +                if (storedFallback) {
 +                    headers['X-Fallback-Cookies'] = storedFallback;
 +                }
++            } catch (_storageError) {
++                // No fallback session available.
 +            }
              let options = {
                  method,
                  headers,
+@@ -523,9 +537,14 @@ class Client {
+                     throw new AppwriteException(data === null || data === void 0 ? void 0 : data.message, response.status, data === null || data === void 0 ? void 0 : data.type, responseText);
+                 }
+                 const cookieFallback = response.headers.get('X-Fallback-Cookies');
+-                if (typeof window !== 'undefined' && window.localStorage && cookieFallback) {
+-                    window.console.warn('Appwrite is using localStorage for session management. Increase your security by adding a custom domain as your API endpoint.');
+-                    window.localStorage.setItem('cookieFallback', cookieFallback);
++                // Patched (wishin): blocked storage must not fail a request that already succeeded.
++                try {
++                    if (cookieFallback && typeof window !== 'undefined' && window.localStorage) {
++                        window.console.warn('Appwrite is using localStorage for session management. Increase your security by adding a custom domain as your API endpoint.');
++                        window.localStorage.setItem('cookieFallback', cookieFallback);
++                    }
++                } catch (_storageError) {
++                    // Without storage the session cannot be kept in this browser.
+                 }
+                 return data;
+             }
 diff --git a/dist/esm/sdk.js b/dist/esm/sdk.js
-index 37e13bbc7feda9ae7a9163306aaf18561c66bc59..6512727717b1aa4856d063490b5e1b92f0d05394 100644
+index 37e13bbc7feda9ae7a9163306aaf18561c66bc59..3ee2f0d822b5cc4e18aebfd36f77523616225c81 100644
 --- a/dist/esm/sdk.js
 +++ b/dist/esm/sdk.js
-@@ -435,6 +435,15 @@ class Client {
+@@ -435,6 +435,20 @@ class Client {
              method = method.toUpperCase();
              headers = Object.assign({}, this.headers, headers);
              headers.Origin = `appwrite-${Platform.OS}://${this.config.platform}`;
 +            // Patched (wishin): send the session the SDK stored in localStorage (see below, on
 +            // responses) back as X-Fallback-Cookies, like the official web SDK does. Without this,
 +            // browsers that block third-party cookies (Safari) lose the session right after login.
-+            if (typeof window !== 'undefined' && window.localStorage) {
-+                const storedFallback = window.localStorage.getItem('cookieFallback');
++            // Storage can be blocked (SecurityError): then send the request without the fallback.
++            try {
++                const storedFallback = typeof window !== 'undefined' && window.localStorage
++                    ? window.localStorage.getItem('cookieFallback')
++                    : null;
 +                if (storedFallback) {
 +                    headers['X-Fallback-Cookies'] = storedFallback;
 +                }
++            } catch (_storageError) {
++                // No fallback session available.
 +            }
              let options = {
                  method,
                  headers,
+@@ -498,9 +512,14 @@ class Client {
+                     throw new AppwriteException(data === null || data === void 0 ? void 0 : data.message, response.status, data === null || data === void 0 ? void 0 : data.type, responseText);
+                 }
+                 const cookieFallback = response.headers.get('X-Fallback-Cookies');
+-                if (typeof window !== 'undefined' && window.localStorage && cookieFallback) {
+-                    window.console.warn('Appwrite is using localStorage for session management. Increase your security by adding a custom domain as your API endpoint.');
+-                    window.localStorage.setItem('cookieFallback', cookieFallback);
++                // Patched (wishin): blocked storage must not fail a request that already succeeded.
++                try {
++                    if (cookieFallback && typeof window !== 'undefined' && window.localStorage) {
++                        window.console.warn('Appwrite is using localStorage for session management. Increase your security by adding a custom domain as your API endpoint.');
++                        window.localStorage.setItem('cookieFallback', cookieFallback);
++                    }
++                } catch (_storageError) {
++                    // Without storage the session cannot be kept in this browser.
+                 }
+                 return data;
+             }
 diff --git a/src/client.ts b/src/client.ts
-index d6bfc9fe960c6cdb5560fa3b324a389190eaea39..f4fd56ffa2f579e591e3ba1ddc119e79a7084b3b 100644
+index d6bfc9fe960c6cdb5560fa3b324a389190eaea39..acf9c13931aad8decd8c7cbce9e6066949cb0866 100644
 --- a/src/client.ts
 +++ b/src/client.ts
-@@ -512,6 +512,14 @@ class Client {
+@@ -512,6 +512,19 @@ class Client {
  
          headers = Object.assign({}, this.headers, headers);
          headers.Origin = `appwrite-${Platform.OS}://${this.config.platform}`
 +        // Patched (wishin): send the session stored in localStorage back as X-Fallback-Cookies,
 +        // like the official web SDK. Browsers that block third-party cookies (Safari) need it.
-+        if (typeof window !== 'undefined' && window.localStorage) {
-+            const storedFallback = window.localStorage.getItem('cookieFallback');
++        // Storage can be blocked (SecurityError): then send the request without the fallback.
++        try {
++            const storedFallback = typeof window !== 'undefined' && window.localStorage
++                ? window.localStorage.getItem('cookieFallback')
++                : null;
 +            if (storedFallback) {
 +                headers['X-Fallback-Cookies'] = storedFallback;
 +            }
++        } catch (_storageError) {
++            // No fallback session available.
 +        }
  
          let options: RequestInit = {
              method,
+@@ -583,9 +596,14 @@ class Client {
+ 
+             const cookieFallback = response.headers.get('X-Fallback-Cookies');
+ 
+-            if (typeof window !== 'undefined' && window.localStorage && cookieFallback) {
+-                window.console.warn('Appwrite is using localStorage for session management. Increase your security by adding a custom domain as your API endpoint.');
+-                window.localStorage.setItem('cookieFallback', cookieFallback);
++            // Patched (wishin): blocked storage must not fail a request that already succeeded.
++            try {
++                if (cookieFallback && typeof window !== 'undefined' && window.localStorage) {
++                    window.console.warn('Appwrite is using localStorage for session management. Increase your security by adding a custom domain as your API endpoint.');
++                    window.localStorage.setItem('cookieFallback', cookieFallback);
++                }
++            } catch (_storageError) {
++                // Without storage the session cannot be kept in this browser.
+             }
+ 
+             return data;
