@@ -259,10 +259,28 @@ export const en = {
       "Permission to access the photo gallery is required to upload images.",
     pickFailed: "Failed to pick an image. Please try again.",
     photoFailed: "Failed to take a photo. Please try again.",
-    uploadFailedTitle: "Upload Failed",
-    uploadFailedMessage: "Could not upload the image. Please try again.",
     notAnImageTitle: "That's not an image",
     notAnImageMessage: "Please choose a photo (JPG, PNG, WebP…).",
+  },
+  imageUploadErrors: {
+    offlineTitle: "No connection",
+    offlineMessage:
+      "Your device seems to be offline. Check your connection and try again.",
+    sessionExpiredTitle: "Your session has expired",
+    sessionExpiredMessage: "Sign in again and try once more.",
+    tooLargeTitle: "Image too large",
+    tooLargeMessage:
+      "This image is too big for us. Try a smaller one, or take a screenshot of it.",
+    unsupportedFormatTitle: "Format not supported",
+    unsupportedFormatMessage:
+      "We can't use this image format. Try a JPG or PNG photo.",
+    serverTitle: "Our server is having trouble",
+    serverMessage:
+      "It's not you: our server couldn't save the image. Please try again in a few minutes.",
+    unknownTitle: "Oops, that's on us",
+    unknownMessage:
+      "It's not you: something went wrong on our side and we've been notified. You can try again.",
+    reference: "Reference code: {{reference}}",
   },
   errors: {
     nameTooShort:

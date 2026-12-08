@@ -253,6 +253,16 @@ describe("observability", () => {
         extra: { step: "upload" },
       });
     });
+
+    it("attaches searchable tags", () => {
+      const error = new Error("boom");
+
+      reportError(error, { step: "upload" }, { reference: "AB23CD" });
+      expect(sentry.captureException).toHaveBeenCalledWith(error, {
+        extra: { step: "upload" },
+        tags: { reference: "AB23CD" },
+      });
+    });
   });
 
   describe("identifyUser", () => {
