@@ -20,6 +20,10 @@ import {
 } from "../utils/session-refresh-errors";
 import { isNetworkError } from "@wishin/infrastructure";
 import { createOperationTracker } from "../utils/operation-tracker";
+import {
+  loadUntilApplied,
+  type UserLoadResult,
+} from "../utils/load-until-applied";
 
 interface UserContextValue {
   /** The unique identifier of the current user, or null if not loaded yet. */
@@ -77,10 +81,11 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
   /**
    * Loads the current user and session type into the context.
    *
-   * @returns The user ID, or `null` if there is none or loading failed. If a newer fetch started
-   *   meanwhile, the ID is still returned but not applied: the newer fetch owns the state.
+   * @returns The user ID (`null` if there is none or loading failed), and whether it was
+   *   applied: if a newer load started meanwhile, that one owns the state and this result is
+   *   only returned.
    */
-  const fetchUser = useCallback(async () => {
+  const loadUser = useCallback(async (): Promise<UserLoadResult> => {
     const isCurrent = fetches.start();
     setLoading(true);
     setError(null);
@@ -100,11 +105,11 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
         ]),
         timeoutPromise,
       ]);
-      if (!isCurrent()) return id;
+      if (!isCurrent()) return { id, applied: false };
       setUserId(id);
       setSessionType(type);
       setSessionIndeterminate(false);
-      return id;
+      return { id, applied: true };
     } catch (err: unknown) {
       const { keepUser, report } = classifySessionRefreshError(
         err,
@@ -113,7 +118,7 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
       if (report) {
         reportError(err, undefined, { flow: "session_refresh" });
       }
-      if (!isCurrent()) return null;
+      if (!isCurrent()) return { id: null, applied: false };
 
       const message =
         err instanceof Error ? err.message : "Failed to fetch user session";
@@ -129,7 +134,7 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
       }
 
       console.error("UserProvider error:", message);
-      return null;
+      return { id: null, applied: true };
     } finally {
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
       if (timeoutId !== null) {
@@ -140,6 +145,14 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
     }
   }, [repository, fetches]);
 
+  /**
+   * Reloads the current user.
+   *
+   * @returns The user ID, or `null` if there is none or loading failed. A load superseded by a
+   *   newer one still returns its ID, without applying it.
+   */
+  const fetchUser = useCallback(async () => (await loadUser()).id, [loadUser]);
+
   const loginAsGuest = useCallback(async () => {
     if (userId) return;
 
@@ -147,7 +160,8 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
     setError(null);
     try {
       await authRepository.loginAnonymously();
-      const id = await fetchUser();
+      // The guest ID must reach the state (the purchase waits for it), not just be found.
+      const id = await loadUntilApplied(loadUser);
 
       if (!id) {
         const message = "No user identity resolved after guest login";
@@ -164,7 +178,7 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
     } finally {
       setLoading(false);
     }
-  }, [authRepository, fetchUser]);
+  }, [authRepository, loadUser]);
 
   useEffect(() => {
     void fetchUser();
