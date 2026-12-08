@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { loadUntilApplied } from "./load-until-applied";
+import { appliedUserId, loadUntilApplied } from "./load-until-applied";
 
 describe("loadUntilApplied", () => {
   it("returns the ID of a load that was applied", async () => {
@@ -30,5 +30,15 @@ describe("loadUntilApplied", () => {
     const load = vi.fn().mockResolvedValue({ id: null, applied: true });
 
     await expect(loadUntilApplied(load)).resolves.toBeNull();
+  });
+});
+
+describe("appliedUserId", () => {
+  it("returns the ID of an applied load", () => {
+    expect(appliedUserId({ id: "user-1", applied: true })).toBe("user-1");
+  });
+
+  it("returns null for a superseded load, even if it found an ID", () => {
+    expect(appliedUserId({ id: "user-1", applied: false })).toBeNull();
   });
 });
