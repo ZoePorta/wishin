@@ -74,6 +74,7 @@ export const en = {
   home: {
     tagline: "Share your wishes with the world",
     redirecting: "Redirecting to your dashboard...",
+    returningToWishlist: "Taking you back to the wishlist...",
     almostThereTitle: "Almost there!",
     almostThereMessage:
       "Your registration is almost complete. Please wait for the profile setup feature.",
@@ -115,6 +116,13 @@ export const en = {
     actionsA11y: "Wishlist actions",
     closeItemModalA11y: "Close item modal",
     closeEditWishlistA11y: "Close edit wishlist modal",
+    closeCreateWishlistA11y: "Close create wishlist modal",
+    createFailed: "We couldn't create your wishlist. Please try again.",
+    noWishlist: {
+      title: "You don't have a wishlist yet",
+      body: "Create one to share what you'd love to get. Or simply use Wishin to mark the gifts you buy from other people's lists.",
+      create: "Create my wishlist",
+    },
     shareMessage: "Check out my wishlist “{{title}}” on Wishin",
     linkCopied: "Link copied to clipboard",
     shareFailedTitle: "Share Failed",
@@ -215,6 +223,14 @@ export const en = {
     },
     purchase: {
       success: "Awesome! You've marked 1 x {{name}} as purchased.",
+      successAfterSignIn:
+        "You're signed in, and we've marked 1 x {{name}} as purchased.",
+      ownWishlist:
+        "This is your own wishlist, so we didn't mark anything as purchased.",
+      noLongerAvailable:
+        "{{name}} is no longer available, so we didn't mark it as purchased.",
+      itemGone:
+        "The gift you picked is no longer available, so we didn't mark it as purchased.",
       undone: "Purchase undone successfully.",
       failedTitle: "Purchase Failed",
       undoFailedTitle: "Undo Failed",

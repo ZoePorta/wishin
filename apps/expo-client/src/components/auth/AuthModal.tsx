@@ -34,6 +34,16 @@ interface AuthModalProps {
   onDismiss: () => void;
   /** Optional initial mode to show ('login' or 'register'). */
   initialMode?: "login" | "register";
+  /**
+   * Called once the user signed in or registered without leaving the screen
+   * (email/password, or Google on native), right before the modal closes.
+   */
+  onAuthenticated?: () => void;
+  /**
+   * Called right before web Google sign-in leaves the app. The screen is reloaded on return,
+   * so this is the last chance to save what the user was doing.
+   */
+  onBeforeRedirect?: () => void;
 }
 
 /**
@@ -44,6 +54,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   visible,
   onDismiss,
   initialMode = "login",
+  onAuthenticated,
+  onBeforeRedirect,
 }) => {
   const theme = useTheme();
   const { t } = useTranslation();
@@ -89,6 +101,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       try {
         await loginUseCase.execute({ email, password });
         await refetch();
+        onAuthenticated?.();
         onDismiss();
       } catch (error: unknown) {
         console.error("Login failed:", error);
@@ -100,7 +113,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         setLoading(false);
       }
     },
-    [loginUseCase, refetch, onDismiss, t],
+    [loginUseCase, refetch, onAuthenticated, onDismiss, t],
   );
 
   const handleRegister = useCallback(
@@ -110,6 +123,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       try {
         await registerUseCase.execute({ email, password, username });
         await refetch();
+        onAuthenticated?.();
         onDismiss();
       } catch (error: unknown) {
         console.error("Registration failed:", error);
@@ -121,7 +135,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         setLoading(false);
       }
     },
-    [registerUseCase, refetch, onDismiss, t],
+    [registerUseCase, refetch, onAuthenticated, onDismiss, t],
   );
 
   /**
@@ -138,6 +152,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
     if (Platform.OS === "web") {
       // Direct redirect is more reliable on web than popups due to COOP/opener policies
+      onBeforeRedirect?.();
       window.location.href = url;
       // We do not continue here; the app will reload and CoreProvider will handle the redirect payload
       return;
@@ -163,8 +178,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       authResult.isNewUser,
     );
     await refetch();
+    onAuthenticated?.();
     onDismiss();
-  }, [authRepo, ensureProfileUseCase, refetch, onDismiss]);
+  }, [
+    authRepo,
+    ensureProfileUseCase,
+    refetch,
+    onAuthenticated,
+    onBeforeRedirect,
+    onDismiss,
+  ]);
 
   return (
     <Portal>

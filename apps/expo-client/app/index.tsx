@@ -14,6 +14,10 @@ import {
 import { EnsureProfileUseCase } from "@wishin/domain";
 import { Config } from "../src/constants/Config";
 import { validateRedirect } from "../src/utils/url";
+import {
+  getSessionStorage,
+  peekPendingPurchase,
+} from "../src/utils/pending-purchase";
 import { LandingPage } from "../src/features/landing/LandingPage.web";
 import { useTranslation } from "react-i18next";
 import { getAuthErrorMessage } from "../src/utils/auth-errors";
@@ -43,6 +47,13 @@ export default function Index() {
   );
 
   const normalizedRedirect = Array.isArray(redirect) ? redirect[0] : redirect;
+
+  // Web Google sign-in started from a wishlist item comes back here: return to that wishlist,
+  // which completes the purchase (see pending-purchase.ts).
+  const returnWishlistId =
+    sessionType === "registered"
+      ? (peekPendingPurchase(getSessionStorage())?.wishlistId ?? null)
+      : null;
 
   const handleLogin = useCallback(
     async (email: string, password: string) => {
@@ -115,11 +126,13 @@ export default function Index() {
     if (!userLoading && sessionType === "registered") {
       if (normalizedRedirect) {
         router.replace(validateRedirect(normalizedRedirect));
+      } else if (returnWishlistId) {
+        router.replace(validateRedirect(`/wishlist/${returnWishlistId}`));
       } else {
         router.replace("/owner/dashboard");
       }
     }
-  }, [userLoading, sessionType, router, normalizedRedirect]);
+  }, [userLoading, sessionType, router, normalizedRedirect, returnWishlistId]);
 
   if (userLoading) {
     return (
@@ -139,7 +152,9 @@ export default function Index() {
       <Surface style={styles.loadingContainer}>
         <ActivityIndicator size="large" color={theme.colors.primary} />
         <Text variant="bodyLarge" style={styles.redirectText}>
-          {t("home.redirecting")}
+          {returnWishlistId
+            ? t("home.returningToWishlist")
+            : t("home.redirecting")}
         </Text>
       </Surface>
     );

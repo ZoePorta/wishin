@@ -27,6 +27,10 @@ import { i18n } from "../i18n";
 import { getOAuthErrorMessage } from "../utils/auth-errors";
 import { logger, observability, reportError } from "../utils/observability";
 import { takeOAuthCallbackUrl } from "../utils/oauth-callback-url";
+import {
+  clearPendingPurchase,
+  getSessionStorage,
+} from "../utils/pending-purchase";
 import { isExpectedAuthError } from "../utils/auth-errors";
 
 /**
@@ -180,6 +184,8 @@ export const CoreProvider: React.FC<CoreProviderProps> = ({
           const secret = params.get("secret");
 
           if (params.get("oauth_error")) {
+            // Sign-in failed: don't complete a purchase on some later, unrelated sign-in.
+            clearPendingPurchase(getSessionStorage());
             window.history.replaceState(
               { path: window.location.pathname },
               "",
@@ -222,6 +228,7 @@ export const CoreProvider: React.FC<CoreProviderProps> = ({
               );
             } catch (authError) {
               console.error("Failed to complete Web OAuth flow", authError);
+              clearPendingPurchase(getSessionStorage());
               // Includes a session created without a profile (IncompleteRegistrationError).
               if (!isExpectedAuthError(authError)) {
                 reportError(authError, undefined, { flow: "oauth_callback" });

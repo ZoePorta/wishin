@@ -25,9 +25,19 @@ import { ItemDetailModal } from "./ItemDetailModal";
 import { useTranslation } from "react-i18next";
 import { mapErrorToMessage } from "../utils/error-mapper";
 import type { ItemChange } from "../utils/pending-item-sync";
+import {
+  getSessionStorage,
+  savePendingPurchase,
+} from "../../../utils/pending-purchase";
 
 /** Units bought by the purchase button. */
 const PURCHASE_QUANTITY = 1;
+
+/**
+ * A purchase waiting for a session: as a guest (waits for the guest session) or after
+ * signing in (waits for the registered session).
+ */
+type PendingPurchaseKind = "guest" | "account";
 
 interface PublicItemCardProps {
   item: WishlistItemOutput;
@@ -44,6 +54,13 @@ interface PublicItemCardProps {
    * item is gone).
    */
   onItemChanged?: (change: ItemChange) => void;
+  /**
+   * Marks the item as purchased as soon as there is a registered session. Used when the user
+   * comes back from web Google sign-in, which they started by tapping this item.
+   */
+  autoPurchase?: boolean;
+  /** Called once `autoPurchase` was taken, so the screen doesn't trigger it again. */
+  onAutoPurchaseHandled?: () => void;
 }
 
 /**
@@ -58,6 +75,8 @@ interface PublicItemCardProps {
  * @param {boolean} props.isOwner - Whether the current user is the owner.
  * @param {boolean} props.isSpoilerRevealed - Whether spoilers are revealed.
  * @param {Function} [props.onItemChanged] - Called with the change after a successful purchase or undo.
+ * @param {boolean} [props.autoPurchase] - Purchase the item once signed in (return from web Google sign-in).
+ * @param {Function} [props.onAutoPurchaseHandled] - Called once `autoPurchase` was taken.
  * @returns {JSX.Element | null} The rendered public item card, or null if hidden.
  */
 export const PublicItemCard: React.FC<PublicItemCardProps> = ({
@@ -68,6 +87,8 @@ export const PublicItemCard: React.FC<PublicItemCardProps> = ({
   isOwner,
   isSpoilerRevealed,
   onItemChanged,
+  autoPurchase = false,
+  onAutoPurchaseHandled,
 }) => {
   const theme = useTheme<AppTheme>();
   const { t } = useTranslation();
@@ -80,7 +101,8 @@ export const PublicItemCard: React.FC<PublicItemCardProps> = ({
   const [modalVisible, setModalVisible] = useState(false);
   const [authModalVisible, setAuthModalVisible] = useState(false);
   const [guestLoading, setGuestLoading] = useState(false);
-  const [pendingPurchase, setPendingPurchase] = useState(false);
+  const [pendingPurchase, setPendingPurchase] =
+    useState<PendingPurchaseKind | null>(null);
   const [detailVisible, setDetailVisible] = useState(false);
 
   const isCompleted =
@@ -162,7 +184,7 @@ export const PublicItemCard: React.FC<PublicItemCardProps> = ({
   );
 
   const executePurchase = useCallback(
-    async (buyerId: string) => {
+    async (buyerId: string, afterSignIn = false) => {
       try {
         const result = await purchaseItem({
           wishlistId,
@@ -171,7 +193,10 @@ export const PublicItemCard: React.FC<PublicItemCardProps> = ({
           quantity: PURCHASE_QUANTITY,
         });
 
-        showToast(t("item.purchase.success", { name: item.name }), {
+        const message = afterSignIn
+          ? t("item.purchase.successAfterSignIn", { name: item.name })
+          : t("item.purchase.success", { name: item.name });
+        showToast(message, {
           onUndo: () => {
             void handleUndoPurchase(result.transactionId);
           },
@@ -199,12 +224,47 @@ export const PublicItemCard: React.FC<PublicItemCardProps> = ({
     ],
   );
 
+  // The return from web Google sign-in: purchase once the registered session is ready.
   useEffect(() => {
-    if (pendingPurchase && userId && !purchaseLoading) {
-      setPendingPurchase(false);
-      void executePurchase(userId);
+    if (!autoPurchase) return;
+    onAutoPurchaseHandled?.();
+    setPendingPurchase("account");
+  }, [autoPurchase, onAutoPurchaseHandled]);
+
+  useEffect(() => {
+    if (!pendingPurchase || !userId || purchaseLoading) return;
+    const afterSignIn = pendingPurchase === "account";
+    // After signing in, wait for the registered session (not a previous guest one).
+    if (afterSignIn && (!isSessionReliable || sessionType !== "registered")) {
+      return;
     }
-  }, [pendingPurchase, userId, purchaseLoading, executePurchase]);
+    setPendingPurchase(null);
+
+    // The user may have signed in as the owner, or the item may have gone meanwhile:
+    // say why nothing was marked rather than failing silently.
+    if (isOwner) {
+      showToast(t("item.purchase.ownWishlist"));
+      return;
+    }
+    if (isCompleted || isReserved) {
+      showToast(t("item.purchase.noLongerAvailable", { name: item.name }));
+      return;
+    }
+    void executePurchase(userId, afterSignIn);
+  }, [
+    pendingPurchase,
+    userId,
+    sessionType,
+    isSessionReliable,
+    purchaseLoading,
+    isOwner,
+    isCompleted,
+    isReserved,
+    item.name,
+    showToast,
+    t,
+    executePurchase,
+  ]);
 
   const handlePurchasePress = useCallback(async () => {
     // Guard: if session is not reliable (loading or indeterminate), wait.
@@ -239,7 +299,7 @@ export const PublicItemCard: React.FC<PublicItemCardProps> = ({
     if (!isSessionReliable) return;
 
     setGuestLoading(true);
-    setPendingPurchase(true);
+    setPendingPurchase("guest");
     setModalVisible(false);
     try {
       if (!userId) {
@@ -247,7 +307,7 @@ export const PublicItemCard: React.FC<PublicItemCardProps> = ({
       }
       // If we already have userId, useEffect will trigger the purchase
     } catch (_err: unknown) {
-      setPendingPurchase(false);
+      setPendingPurchase(null);
       Alert.alert(t("common.error"), t("item.purchase.guestSessionFailed"));
     } finally {
       setGuestLoading(false);
@@ -416,6 +476,15 @@ export const PublicItemCard: React.FC<PublicItemCardProps> = ({
         visible={authModalVisible}
         onDismiss={() => {
           setAuthModalVisible(false);
+        }}
+        onAuthenticated={() => {
+          setPendingPurchase("account");
+        }}
+        onBeforeRedirect={() => {
+          savePendingPurchase(getSessionStorage(), {
+            wishlistId,
+            itemId: item.id,
+          });
         }}
       />
     </>
