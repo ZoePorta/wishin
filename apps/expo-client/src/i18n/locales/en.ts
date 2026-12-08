@@ -36,6 +36,11 @@ export const en = {
     emailLabel: "Email",
     passwordLabel: "Password",
     togglePasswordVisibility: "Toggle password visibility",
+    sessionNotReady: {
+      title: "You're signed in",
+      message:
+        "But we couldn't load your account. Please try again in a moment.",
+    },
     login: {
       title: "Welcome Back!",
       subtitle: "Hi there! Great to see you. Log in to manage your wishlists.",

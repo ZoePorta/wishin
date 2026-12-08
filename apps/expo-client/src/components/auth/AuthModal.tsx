@@ -1,6 +1,13 @@
 import React, { useCallback, useState } from "react";
-import { StyleSheet, Platform } from "react-native";
-import { Portal, Modal, IconButton, useTheme } from "react-native-paper";
+import { StyleSheet, Platform, View } from "react-native";
+import {
+  Portal,
+  Modal,
+  IconButton,
+  Button,
+  Text,
+  useTheme,
+} from "react-native-paper";
 import * as WebBrowser from "expo-web-browser";
 import { makeRedirectUri } from "expo-auth-session";
 import { AuthPanel } from "./AuthPanel";
@@ -23,6 +30,7 @@ import {
   isExpectedAuthError,
 } from "../../utils/auth-errors";
 import { reportError } from "../../utils/observability";
+import { refreshSessionAfterSignIn } from "../../utils/session-after-sign-in";
 
 /**
  * Props for the authentication modal.
@@ -67,6 +75,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [loginError, setLoginError] = useState<string | null>(null);
   const [registerError, setRegisterError] = useState<string | null>(null);
   const [lastVisible, setLastVisible] = useState(false);
+  // Signed in, but the user could not be loaded afterwards: offer to retry the load.
+  const [sessionNotReady, setSessionNotReady] = useState(false);
+  const [retryingSession, setRetryingSession] = useState(false);
 
   // Memoize use cases
   const registerUseCase = React.useMemo(
@@ -84,12 +95,40 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     [profileRepo, logger],
   );
 
+  /**
+   * Finishes a successful sign-in: loads the user (retrying only the load, never the sign-in)
+   * and closes the modal once the session is ready. If it never gets ready, the modal stays
+   * open with a retry, so anything waiting for the session (a purchase) isn't silently lost.
+   *
+   * @returns Resolves once the modal closed or the retry is shown; never throws.
+   */
+  const finishSignIn = useCallback(async () => {
+    const userId = await refreshSessionAfterSignIn(refetch);
+    if (!userId) {
+      setSessionNotReady(true);
+      return;
+    }
+    setSessionNotReady(false);
+    onAuthenticated?.();
+    onDismiss();
+  }, [refetch, onAuthenticated, onDismiss]);
+
+  const handleRetrySession = useCallback(async () => {
+    setRetryingSession(true);
+    try {
+      await finishSignIn();
+    } finally {
+      setRetryingSession(false);
+    }
+  }, [finishSignIn]);
+
   // Reset state when visibility changes
   React.useEffect(() => {
     if (visible && !lastVisible) {
       setLoginError(null);
       setRegisterError(null);
       setLoading(false);
+      setSessionNotReady(false);
     }
     setLastVisible(visible);
   }, [visible, lastVisible]);
@@ -100,9 +139,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       setLoginError(null);
       try {
         await loginUseCase.execute({ email, password });
-        await refetch();
-        onAuthenticated?.();
-        onDismiss();
+        await finishSignIn();
       } catch (error: unknown) {
         console.error("Login failed:", error);
         if (!isExpectedAuthError(error)) {
@@ -113,7 +150,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         setLoading(false);
       }
     },
-    [loginUseCase, refetch, onAuthenticated, onDismiss, t],
+    [loginUseCase, finishSignIn, t],
   );
 
   const handleRegister = useCallback(
@@ -122,9 +159,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       setRegisterError(null);
       try {
         await registerUseCase.execute({ email, password, username });
-        await refetch();
-        onAuthenticated?.();
-        onDismiss();
+        await finishSignIn();
       } catch (error: unknown) {
         console.error("Registration failed:", error);
         if (!isExpectedAuthError(error)) {
@@ -135,7 +170,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         setLoading(false);
       }
     },
-    [registerUseCase, refetch, onAuthenticated, onDismiss, t],
+    [registerUseCase, finishSignIn, t],
   );
 
   /**
@@ -177,17 +212,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       authResult.name,
       authResult.isNewUser,
     );
-    await refetch();
-    onAuthenticated?.();
-    onDismiss();
-  }, [
-    authRepo,
-    ensureProfileUseCase,
-    refetch,
-    onAuthenticated,
-    onBeforeRedirect,
-    onDismiss,
-  ]);
+    await finishSignIn();
+  }, [authRepo, ensureProfileUseCase, finishSignIn, onBeforeRedirect]);
 
   return (
     <Portal>
@@ -206,15 +232,47 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           onPress={onDismiss}
           style={styles.closeButton}
         />
-        <AuthPanel
-          onLogin={handleLogin}
-          onRegister={handleRegister}
-          onGoogleSignIn={handleGoogleSignIn}
-          loading={loading}
-          loginError={loginError}
-          registerError={registerError}
-          initialMode={initialMode}
-        />
+        {sessionNotReady ? (
+          <View style={styles.sessionNotReady}>
+            <Text
+              variant="titleLarge"
+              accessibilityRole="header"
+              style={styles.sessionNotReadyText}
+            >
+              {t("auth.sessionNotReady.title")}
+            </Text>
+            <Text
+              variant="bodyMedium"
+              style={[
+                styles.sessionNotReadyText,
+                { color: theme.colors.onSurfaceVariant },
+              ]}
+            >
+              {t("auth.sessionNotReady.message")}
+            </Text>
+            <Button
+              mode="contained"
+              onPress={() => {
+                void handleRetrySession();
+              }}
+              loading={retryingSession}
+              disabled={retryingSession}
+              contentStyle={commonStyles.minimumTouchTarget}
+            >
+              {t("common.retry")}
+            </Button>
+          </View>
+        ) : (
+          <AuthPanel
+            onLogin={handleLogin}
+            onRegister={handleRegister}
+            onGoogleSignIn={handleGoogleSignIn}
+            loading={loading}
+            loginError={loginError}
+            registerError={registerError}
+            initialMode={initialMode}
+          />
+        )}
       </Modal>
     </Portal>
   );
@@ -227,6 +285,16 @@ const styles = StyleSheet.create({
     borderRadius: 28,
     overflow: "hidden",
     minHeight: 400,
+  },
+  sessionNotReady: {
+    flex: 1,
+    justifyContent: "center",
+    padding: 24,
+    paddingTop: 64, // Clear of the close button
+    gap: 16,
+  },
+  sessionNotReadyText: {
+    textAlign: "center",
   },
   closeButton: {
     position: "absolute",

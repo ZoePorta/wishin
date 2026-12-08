@@ -38,6 +38,11 @@ export const es: TranslationResource = {
     emailLabel: "Correo electrónico",
     passwordLabel: "Contraseña",
     togglePasswordVisibility: "Mostrar u ocultar contraseña",
+    sessionNotReady: {
+      title: "Ya has iniciado sesión",
+      message:
+        "Pero no hemos podido cargar tu cuenta. Inténtalo de nuevo en un momento.",
+    },
     login: {
       title: "¡Hola de nuevo!",
       subtitle: "¡Qué alegría verte por aquí! Entra y sigue con tus listas.",
