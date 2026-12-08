@@ -10,6 +10,40 @@ const databaseId = (process.env.EXPO_PUBLIC_APPWRITE_DATABASE_ID ??
 const bucketId = (process.env.EXPO_PUBLIC_APPWRITE_STORAGE_BUCKET_ID ??
   "") as string;
 const prefix = (process.env.EXPO_PUBLIC_DB_PREFIX ?? "") as string;
+const sentryDsn = (process.env.EXPO_PUBLIC_SENTRY_DSN ?? "") as string;
+/**
+ * Resolves the environment reported to Sentry (ADR 033).
+ *
+ * `EXPO_PUBLIC_SENTRY_ENVIRONMENT` wins when set. Otherwise non-production builds are
+ * `development`, and production web builds served from a host other than `EXPO_PUBLIC_BASE_URL`
+ * are `preview`: Appwrite Sites branch deployments share the production env vars, so the host is
+ * the only way to tell them apart from the real site.
+ *
+ * @returns {string} The Sentry environment name.
+ */
+function resolveSentryEnvironment(): string {
+  const override = (
+    process.env.EXPO_PUBLIC_SENTRY_ENVIRONMENT as string | undefined
+  )?.trim();
+  if (override) return override;
+  if (process.env.NODE_ENV !== "production") return "development";
+
+  const isWeb = typeof window !== "undefined" && !!window.location;
+  const rawBaseUrl = (
+    process.env.EXPO_PUBLIC_BASE_URL as string | undefined
+  )?.trim();
+  if (isWeb && rawBaseUrl) {
+    try {
+      if (new URL(rawBaseUrl).origin !== window.location.origin)
+        return "preview";
+    } catch {
+      // An invalid base URL is reported by getValidatedBaseUrl; keep the default here.
+    }
+  }
+  return "production";
+}
+
+const sentryEnvironment = resolveSentryEnvironment();
 /**
  * Resolves and validates the base URL for the application.
  *
@@ -104,6 +138,15 @@ export const Config = {
   get baseUrl(): string {
     cachedBaseUrl ??= getValidatedBaseUrl();
     return cachedBaseUrl;
+  },
+  /**
+   * Error monitoring (ADR 033). An empty DSN disables Sentry (e.g. local development).
+   * The environment defaults to `production` for production builds and `development` otherwise;
+   * set `EXPO_PUBLIC_SENTRY_ENVIRONMENT` to override it (e.g. `preview`).
+   */
+  sentry: {
+    dsn: sentryDsn,
+    environment: sentryEnvironment,
   },
   collections: {
     wishlists: prefix ? `${prefix}_wishlists` : "wishlists",

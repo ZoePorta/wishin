@@ -123,4 +123,61 @@ describe("Config", () => {
       "Insecure EXPO_PUBLIC_BASE_URL detected",
     );
   });
+
+  describe("sentry", () => {
+    it("should read the DSN and leave it empty when unset", async () => {
+      vi.stubEnv(
+        "EXPO_PUBLIC_SENTRY_DSN",
+        "https://key@o1.ingest.de.sentry.io/2",
+      );
+      expect((await import("./Config")).Config.sentry.dsn).toBe(
+        "https://key@o1.ingest.de.sentry.io/2",
+      );
+
+      vi.resetModules();
+      delete process.env.EXPO_PUBLIC_SENTRY_DSN;
+      expect((await import("./Config")).Config.sentry.dsn).toBe("");
+    });
+
+    it("should derive the environment from NODE_ENV", async () => {
+      delete process.env.EXPO_PUBLIC_SENTRY_ENVIRONMENT;
+      vi.stubEnv("NODE_ENV", "production");
+      expect((await import("./Config")).Config.sentry.environment).toBe(
+        "production",
+      );
+
+      vi.resetModules();
+      vi.stubEnv("NODE_ENV", "development");
+      expect((await import("./Config")).Config.sentry.environment).toBe(
+        "development",
+      );
+    });
+
+    it("should report web builds served outside the production host as preview", async () => {
+      delete process.env.EXPO_PUBLIC_SENTRY_ENVIRONMENT;
+      vi.stubEnv("NODE_ENV", "production");
+      vi.stubEnv("EXPO_PUBLIC_BASE_URL", "https://wishin.es/");
+
+      setMockWindow({
+        location: { origin: "https://develop.wishin.appwrite.network" },
+      });
+      expect((await import("./Config")).Config.sentry.environment).toBe(
+        "preview",
+      );
+
+      vi.resetModules();
+      setMockWindow({ location: { origin: "https://wishin.es" } });
+      expect((await import("./Config")).Config.sentry.environment).toBe(
+        "production",
+      );
+    });
+
+    it("should let EXPO_PUBLIC_SENTRY_ENVIRONMENT override the environment", async () => {
+      vi.stubEnv("NODE_ENV", "production");
+      vi.stubEnv("EXPO_PUBLIC_SENTRY_ENVIRONMENT", "staging");
+      expect((await import("./Config")).Config.sentry.environment).toBe(
+        "staging",
+      );
+    });
+  });
 });
