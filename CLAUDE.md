@@ -110,7 +110,7 @@ This means changes to packages are picked up immediately in dev without a build 
 ## Appwrite & Environment Variables
 
 ```bash
-EXPO_PUBLIC_APPWRITE_ENDPOINT=https://fra.cloud.appwrite.io/v1
+EXPO_PUBLIC_APPWRITE_ENDPOINT=https://api.wishin.es/v1
 EXPO_PUBLIC_APPWRITE_PROJECT_ID=<id>
 EXPO_PUBLIC_APPWRITE_DATABASE_ID=wishin
 EXPO_PUBLIC_APPWRITE_STORAGE_BUCKET_ID=<id>
