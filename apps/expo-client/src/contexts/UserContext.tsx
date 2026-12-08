@@ -13,8 +13,12 @@ import {
   useAuthRepository,
 } from "./WishlistRepositoryContext";
 import { Config } from "../constants/Config";
-import { identifyUser } from "../utils/observability";
-import { AppwriteException, isNetworkError } from "@wishin/infrastructure";
+import { identifyUser, reportError } from "../utils/observability";
+import {
+  SESSION_TIMEOUT_MESSAGE,
+  classifySessionRefreshError,
+} from "../utils/session-refresh-errors";
+import { isNetworkError } from "@wishin/infrastructure";
 
 interface UserContextValue {
   /** The unique identifier of the current user, or null if not loaded yet. */
@@ -74,7 +78,7 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
       // Protective timeout to prevent UI from hanging indefinitely if the repository is stuck (e.g. 503 errors) (ADR 027)
       const timeoutPromise = new Promise<never>((_, reject) => {
         timeoutId = setTimeout(() => {
-          reject(new Error("User resolution timeout"));
+          reject(new Error(SESSION_TIMEOUT_MESSAGE));
         }, Config.SESSION_TIMEOUT_MS);
       });
 
@@ -90,19 +94,19 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
       setSessionIndeterminate(false);
       return id;
     } catch (err: unknown) {
-      const isTransient =
-        (err instanceof AppwriteException &&
-          (/timeout|network/i.test(err.message) ||
-            err.code === 429 ||
-            err.code >= 500)) ||
-        isNetworkError(err) ||
-        (err instanceof Error && err.message === "User resolution timeout");
+      const { keepUser, report } = classifySessionRefreshError(
+        err,
+        isNetworkError,
+      );
+      if (report) {
+        reportError(err, undefined, { flow: "session_refresh" });
+      }
 
       const message =
         err instanceof Error ? err.message : "Failed to fetch user session";
       setError(message);
 
-      if (isTransient) {
+      if (keepUser) {
         setSessionIndeterminate(true);
         // Keep last known userId and sessionType (ADR 027)
       } else {

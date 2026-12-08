@@ -198,6 +198,7 @@ describe("upload-errors", () => {
             fileSize: 612_000,
           },
           tags: {
+            flow: "image_upload",
             reference: "AB23CD",
             upload_error: "unknown",
             upload_step: "upload",
@@ -216,7 +217,11 @@ describe("upload-errors", () => {
         ),
       ).toEqual({
         extra: { kind: "unknown", platform: "android" },
-        tags: { reference: "AB23CD", upload_error: "unknown" },
+        tags: {
+          flow: "image_upload",
+          reference: "AB23CD",
+          upload_error: "unknown",
+        },
       });
     });
   });
