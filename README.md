@@ -284,6 +284,7 @@ Ensure your `.env` file (copied from `.env.example`) contains:
 - [ADR 031: Client-Side Image Normalization Before Upload](docs/adr/031-client-side-image-normalization.md)
 - [ADR 032: Optimistic Item Sync After Purchase](docs/adr/032-optimistic-item-sync-after-purchase.md)
 - [ADR 033: Error Monitoring with Sentry](docs/adr/033-error-monitoring-with-sentry.md)
+- [ADR 034: Explaining Image Upload Failures](docs/adr/034-explaining-image-upload-failures.md)
 
 ## Community & Contribution
 
