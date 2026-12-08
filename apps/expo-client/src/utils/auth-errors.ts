@@ -43,6 +43,40 @@ const getErrorType = (err: unknown): string | undefined => {
   return typeof err.type === "string" ? err.type : undefined;
 };
 
+/** Appwrite error types that mean the user typed something wrong (not a platform failure). */
+const USER_MISTAKE_TYPES = new Set([
+  "user_already_exists",
+  "user_email_already_exists",
+  "user_invalid_credentials",
+  "general_argument_invalid",
+]);
+
+/**
+ * Whether a message is a fetch/network failure (the device lost its connection).
+ *
+ * @param message - The lowercased error message.
+ * @returns True for network failures.
+ */
+const isNetworkMessage = (message: string): boolean =>
+  message.includes("network request failed") ||
+  message.includes("failed to fetch");
+
+/**
+ * Whether a login/registration failure is expected: the user's own mistake (wrong credentials,
+ * account already exists, invalid input) or a lost connection. Anything else, such as a profile
+ * that could not be created, is a platform failure worth reporting (ADR 033).
+ *
+ * @param err - The error thrown by the login/registration flow.
+ * @returns True if the error should not be reported.
+ */
+export function isExpectedAuthError(err: unknown): boolean {
+  const type = getErrorType(err);
+  if (type !== undefined && USER_MISTAKE_TYPES.has(type)) return true;
+  return isNetworkMessage(
+    (err instanceof Error ? err.message : String(err)).toLowerCase(),
+  );
+}
+
 /**
  * Translates an email/password login or registration failure into a user-facing message.
  * Known failures get a specific explanation; anything else gets a generic message per mode,
@@ -73,10 +107,7 @@ export function getAuthErrorMessage(
   ) {
     return t("auth.errors.invalidCredentials");
   }
-  if (
-    message.includes("network request failed") ||
-    message.includes("failed to fetch")
-  ) {
+  if (isNetworkMessage(message)) {
     return t("errors.network");
   }
   return mode === "login" ? t("auth.login.failed") : t("auth.register.failed");

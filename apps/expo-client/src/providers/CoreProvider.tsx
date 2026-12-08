@@ -25,7 +25,8 @@ import {
 import { UniversalAlert } from "../utils/Alert";
 import { i18n } from "../i18n";
 import { getOAuthErrorMessage } from "../utils/auth-errors";
-import { logger, observability } from "../utils/observability";
+import { logger, observability, reportError } from "../utils/observability";
+import { isExpectedAuthError } from "../utils/auth-errors";
 
 /**
  * Checks whether a `?error=` query value is the JSON payload Appwrite appends on an
@@ -155,6 +156,7 @@ export const CoreProvider: React.FC<CoreProviderProps> = ({
 
   useEffect(() => {
     if (initError) {
+      reportError(initError, undefined, { flow: "config" });
       onConfigError(initError);
     }
   }, [initError, onConfigError]);
@@ -217,6 +219,10 @@ export const CoreProvider: React.FC<CoreProviderProps> = ({
               );
             } catch (authError) {
               console.error("Failed to complete Web OAuth flow", authError);
+              // Includes a session created without a profile (IncompleteRegistrationError).
+              if (!isExpectedAuthError(authError)) {
+                reportError(authError, undefined, { flow: "oauth_callback" });
+              }
 
               if (
                 isMounted &&
@@ -293,6 +299,7 @@ export const CoreProvider: React.FC<CoreProviderProps> = ({
           !isTimeout &&
           !isAppwriteTransient
         ) {
+          reportError(error, undefined, { flow: "session_restore" });
           onConfigError(
             error instanceof Error ? error : new Error(String(error)),
           );

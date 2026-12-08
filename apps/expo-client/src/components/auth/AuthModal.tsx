@@ -18,7 +18,11 @@ import {
 } from "@wishin/domain";
 import { commonStyles } from "../../theme/common-styles";
 import { useTranslation } from "react-i18next";
-import { getAuthErrorMessage } from "../../utils/auth-errors";
+import {
+  getAuthErrorMessage,
+  isExpectedAuthError,
+} from "../../utils/auth-errors";
+import { reportError } from "../../utils/observability";
 
 /**
  * Props for the authentication modal.
@@ -88,6 +92,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         onDismiss();
       } catch (error: unknown) {
         console.error("Login failed:", error);
+        if (!isExpectedAuthError(error)) {
+          reportError(error, undefined, { flow: "login" });
+        }
         setLoginError(getAuthErrorMessage(error, t, "login"));
       } finally {
         setLoading(false);
@@ -106,6 +113,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         onDismiss();
       } catch (error: unknown) {
         console.error("Registration failed:", error);
+        if (!isExpectedAuthError(error)) {
+          reportError(error, undefined, { flow: "register" });
+        }
         setRegisterError(getAuthErrorMessage(error, t, "register"));
       } finally {
         setLoading(false);

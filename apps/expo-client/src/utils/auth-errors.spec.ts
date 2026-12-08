@@ -1,7 +1,14 @@
 import { describe, it, expect } from "vitest";
-import { OAuthCallbackError } from "@wishin/domain";
+import {
+  IncompleteRegistrationError,
+  OAuthCallbackError,
+} from "@wishin/domain";
 import { createI18n } from "../i18n/create-i18n";
-import { getAuthErrorMessage, getOAuthErrorMessage } from "./auth-errors";
+import {
+  getAuthErrorMessage,
+  getOAuthErrorMessage,
+  isExpectedAuthError,
+} from "./auth-errors";
 
 /** Mimics the shape of an AppwriteException without depending on the SDK. */
 const appwriteError = (type: string, message = "raw sdk message") =>
@@ -94,5 +101,35 @@ describe("getAuthErrorMessage", () => {
     expect(getAuthErrorMessage("boom", t, "register")).toBe(
       t("auth.register.failed"),
     );
+  });
+});
+
+describe("isExpectedAuthError", () => {
+  it("treats the user's own mistakes and lost connections as expected", () => {
+    expect(isExpectedAuthError(appwriteError("user_invalid_credentials"))).toBe(
+      true,
+    );
+    expect(isExpectedAuthError(appwriteError("general_argument_invalid"))).toBe(
+      true,
+    );
+    expect(isExpectedAuthError(appwriteError("user_already_exists"))).toBe(
+      true,
+    );
+    expect(
+      isExpectedAuthError(appwriteError("user_email_already_exists")),
+    ).toBe(true);
+    expect(isExpectedAuthError(new TypeError("Failed to fetch"))).toBe(true);
+    expect(isExpectedAuthError(new Error("Network request failed"))).toBe(true);
+  });
+
+  it("treats everything else as worth reporting", () => {
+    expect(
+      isExpectedAuthError(
+        new IncompleteRegistrationError("u1", true, "profile creation failed"),
+      ),
+    ).toBe(false);
+    expect(isExpectedAuthError(appwriteError("user_unauthorized"))).toBe(false);
+    expect(isExpectedAuthError(new Error("boom"))).toBe(false);
+    expect(isExpectedAuthError("weird")).toBe(false);
   });
 });
