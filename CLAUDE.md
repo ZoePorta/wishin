@@ -24,7 +24,7 @@ wishin/
 │   ├── provision.ts        — Creates/migrates Appwrite collections
 │   └── seed.ts             — Seeds dev data
 └── docs/
-    └── adr/                — 33 ADRs (next: 034)
+    └── adr/                — 34 ADRs (next: 035)
 ```
 
 Package manager: `pnpm@10.28.1`. Workspace defined in `pnpm-workspace.yaml`.
@@ -166,6 +166,7 @@ Domain tests live alongside source: `*.spec.ts` next to `*.ts`. Infrastructure h
 - Every upload (item images, avatar) goes through `useImagePickerAndUpload`, which calls `prepareImageForUpload()` (`src/utils/image-processing.ts`): resize to 1600 px, JPEG 0.8, PNG kept for transparency (JPEG if > 4 MB). Add new processing steps (e.g. cropping) there, not in forms.
 - Don't upload originals: files > 5 MB hit the Appwrite SDK's chunked upload, which needs `expo-file-system` and fails on web.
 - Use `UniversalAlert` (`src/utils/Alert.ts`), not React Native's `Alert`, which is a no-op on web.
+- Upload failures (ADR 034): the pipeline lives in `src/utils/image-upload-pipeline.ts` and wraps failures in `ImageUploadError` (step + non-identifying image details, never the file name). `src/utils/upload-errors.ts` classifies them, picks the message (say "it's not you" when it's our fault) and reports to Sentry with a reference code shown to the user (`reference:XXXXXX` in Sentry).
 
 **Active patches** (applied automatically by pnpm, registered in `pnpm-workspace.yaml`; tied to the exact version, so regenerate or drop them when upgrading):
 - `patches/react-native-paper@5.15.0.patch` — fixes `FABGroup` crashing on web by setting `accessibilityRole="none"` on web (upstream bug).
@@ -208,7 +209,7 @@ Domain tests live alongside source: `*.spec.ts` next to `*.ts`. Infrastructure h
 
 ## ADR Process
 
-ADRs live in `docs/adr/` — 33 exist (last: `033-error-monitoring-with-sentry.md`). Next number: **034**.
+ADRs live in `docs/adr/` — 34 exist (last: `034-explaining-image-upload-failures.md`). Next number: **035**.
 
 Rules:
 1. Check last ADR number in `docs/adr/` before assigning a new one

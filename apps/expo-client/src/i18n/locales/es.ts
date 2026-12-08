@@ -271,11 +271,28 @@ export const es: TranslationResource = {
     pickFailed: "Vaya, no hemos podido coger esa imagen. ¿Probamos con otra?",
     photoFailed:
       "Vaya, no hemos podido hacer la foto. ¿Lo intentamos otra vez?",
-    uploadFailedTitle: "Ups, no se ha subido",
-    uploadFailedMessage:
-      "No hemos podido subir la imagen. ¿Lo intentamos otra vez?",
     notAnImageTitle: "Eso no es una imagen",
     notAnImageMessage: "Elige una foto (JPG, PNG, WebP…).",
+  },
+  imageUploadErrors: {
+    offlineTitle: "Sin conexión",
+    offlineMessage:
+      "Parece que no tienes conexión a internet. Compruébala y vuelve a intentarlo.",
+    sessionExpiredTitle: "Tu sesión ha caducado",
+    sessionExpiredMessage: "Vuelve a iniciar sesión e inténtalo de nuevo.",
+    tooLargeTitle: "La imagen es demasiado grande",
+    tooLargeMessage:
+      "Esta imagen es demasiado grande para nosotros. Prueba con una más pequeña o hazle una captura.",
+    unsupportedFormatTitle: "Formato no compatible",
+    unsupportedFormatMessage:
+      "No podemos usar este formato de imagen. Prueba con una foto en JPG o PNG.",
+    serverTitle: "Nuestro servidor está fallando",
+    serverMessage:
+      "No es culpa tuya: nuestro servidor no ha podido guardar la imagen. Inténtalo de nuevo en unos minutos.",
+    unknownTitle: "Ups, el fallo es nuestro",
+    unknownMessage:
+      "No es culpa tuya: algo ha fallado por nuestra parte y ya nos ha llegado el aviso. Puedes volver a intentarlo.",
+    reference: "Código de referencia: {{reference}}",
   },
   errors: {
     nameTooShort:

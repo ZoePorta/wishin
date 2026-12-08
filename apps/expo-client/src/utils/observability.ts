@@ -172,13 +172,15 @@ export const observability: ObservabilityService = {
  *
  * @param error - The error to report.
  * @param extra - Additional context attached to the event.
- * @returns The Sentry event ID, which can be shown to the user as a reference code.
+ * @param tags - Searchable tags (e.g. `reference`, the code shown to the user).
+ * @returns The Sentry event ID.
  */
 export function reportError(
   error: unknown,
   extra?: Record<string, unknown>,
+  tags?: Record<string, string>,
 ): string {
-  return Sentry.captureException(error, { extra });
+  return Sentry.captureException(error, { extra, tags });
 }
 
 /**
