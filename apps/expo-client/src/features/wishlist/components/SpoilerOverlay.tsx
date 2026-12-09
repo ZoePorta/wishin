@@ -10,6 +10,11 @@ interface SpoilerOverlayProps {
   isVisible: boolean;
   /** Callback when the user decides to reveal the list */
   onReveal: () => void;
+  /**
+   * Optional message shown above the warning, e.g. why a purchase was not made after the
+   * user signed in as the owner. The overlay would otherwise hide a toast with it.
+   */
+  notice?: string | null;
 }
 
 /**
@@ -19,12 +24,14 @@ interface SpoilerOverlayProps {
  * @param {SpoilerOverlayProps} props - The component props.
  * @param {boolean} props.isVisible - Whether the spoiler protection is active.
  * @param {() => void} props.onReveal - Callback when the user decides to reveal the list.
+ * @param {string | null} [props.notice] - Optional message shown above the warning.
  * @returns {JSX.Element | null} The rendered spoiler overlay portal, or null if not visible.
  * @throws {never} This component does not throw.
  */
 export const SpoilerOverlay: React.FC<SpoilerOverlayProps> = ({
   isVisible,
   onReveal,
+  notice,
 }) => {
   const [stage, setStage] = useState<1 | 2>(1);
   const theme = useTheme();
@@ -66,6 +73,14 @@ export const SpoilerOverlay: React.FC<SpoilerOverlayProps> = ({
             {stage === 1 ? t("spoiler.title") : t("spoiler.confirmTitle")}
           </Dialog.Title>
           <Dialog.Content>
+            {notice ? (
+              <Text
+                variant="bodyMedium"
+                style={[styles.notice, { color: theme.colors.primary }]}
+              >
+                {notice}
+              </Text>
+            ) : null}
             <Text variant="bodyMedium">
               {stage === 1 ? t("spoiler.message") : t("spoiler.confirmMessage")}
             </Text>
@@ -94,6 +109,10 @@ export const SpoilerOverlay: React.FC<SpoilerOverlayProps> = ({
 const styles = StyleSheet.create({
   title: {
     textAlign: "center",
+  },
+  notice: {
+    marginBottom: 12,
+    fontWeight: "600",
   },
   actionButtonContent: {
     minWidth: 44,

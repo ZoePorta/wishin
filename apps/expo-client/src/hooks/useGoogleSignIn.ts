@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { getOAuthErrorMessage } from "../utils/auth-errors";
+import {
+  getOAuthErrorMessage,
+  isExpectedAuthError,
+} from "../utils/auth-errors";
+import { reportError } from "../utils/observability";
 
 /**
  * Manages Google Sign-In state and error handling for a caller-provided sign-in callback.
@@ -29,6 +33,9 @@ export function useGoogleSignIn(
       await onGoogleSignIn();
     } catch (err: unknown) {
       console.error("Google sign-in attempt failed:", err);
+      if (!isExpectedAuthError(err)) {
+        reportError(err, undefined, { flow: "google_sign_in" });
+      }
       setError(
         getOAuthErrorMessage(
           err,

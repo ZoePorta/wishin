@@ -30,6 +30,13 @@ import {
   sortItems,
   type ItemSortOption,
 } from "../../src/features/wishlist/utils/item-sort";
+import {
+  clearPendingPurchase,
+  getSessionStorage,
+  peekPendingPurchase,
+  shouldDiscardPendingPurchase,
+  takePendingPurchase,
+} from "../../src/utils/pending-purchase";
 
 /**
  * Display the details of a specific wishlist.
@@ -50,13 +57,40 @@ export default function WishlistDetail() {
   }: UseWishlistReturn = useWishlist(id);
   const theme = useTheme();
   const { t } = useTranslation();
-  const { userId, isSessionReliable } = useUser();
+  const {
+    userId,
+    isSessionReliable,
+    sessionType,
+    loading: userLoading,
+  } = useUser();
   const [hasShownSuggestion, setHasShownSuggestion] = useState(false);
   const [isSpoilerRevealed, setIsSpoilerRevealed] = useState(false);
   const [sortBy, setSortBy] = useState<ItemSortOption>(DEFAULT_ITEM_SORT);
   const { width } = useWindowDimensions();
   const { showToast } = useToast();
   const listRef = useRef<FlatList<WishlistItemOutput>>(null);
+
+  // A purchase started here before web Google sign-in, which reloads the app (see pending-purchase.ts).
+  const [returnPurchase] = useState(() =>
+    peekPendingPurchase(getSessionStorage()),
+  );
+  const isReturningToPurchase = returnPurchase?.wishlistId === id;
+  const [autoPurchaseItemId, setAutoPurchaseItemId] = useState<string | null>(
+    null,
+  );
+  const handleAutoPurchaseHandled = useCallback(() => {
+    setAutoPurchaseItemId(null);
+  }, []);
+
+  // Signed in from "got it!" as the owner: say so in the spoiler overlay, which would hide a toast.
+  const [ownPurchaseNotice, setOwnPurchaseNotice] = useState(false);
+  const handleOwnWishlistPurchase = useCallback(() => {
+    if (isSpoilerRevealed) {
+      showToast(t("item.purchase.ownWishlist"));
+    } else {
+      setOwnPurchaseNotice(true);
+    }
+  }, [isSpoilerRevealed, showToast, t]);
 
   /** Pull-to-refresh: reload that keeps the list on screen. */
   const handleRefresh = useCallback(() => {
@@ -83,6 +117,7 @@ export default function WishlistDetail() {
   // Reset spoiler revealed state when switching between wishlists (ADR 027 reinforcement)
   useEffect(() => {
     setIsSpoilerRevealed(false);
+    setOwnPurchaseNotice(false);
   }, [id]);
 
   const handleSuggestionShown = useCallback(() => {
@@ -102,6 +137,44 @@ export default function WishlistDetail() {
     // 2. Apply the user-selected order (default: most urgent first)
     return sortItems(filtered, sortBy);
   }, [wishlist, sortBy]);
+
+  useEffect(() => {
+    if (!returnPurchase || !isReturningToPurchase || !isSessionReliable) return;
+    if (
+      shouldDiscardPendingPurchase({
+        loading: userLoading,
+        isSessionReliable,
+        sessionType,
+      })
+    ) {
+      // Google sign-in was abandoned (e.g. with Back): don't complete the purchase
+      // on a later sign-in the user doesn't connect with it.
+      clearPendingPurchase(getSessionStorage());
+      return;
+    }
+    if (!wishlist) return;
+    // Taking it makes sure it is completed at most once; use what was taken, not the
+    // value read on mount, in case it changed meanwhile.
+    const purchase = takePendingPurchase(getSessionStorage());
+    if (purchase?.wishlistId !== id) return;
+
+    if (visibleItems.some((item) => item.id === purchase.itemId)) {
+      setAutoPurchaseItemId(purchase.itemId);
+    } else {
+      showToast(t("item.purchase.itemGone"));
+    }
+  }, [
+    id,
+    returnPurchase,
+    isReturningToPurchase,
+    wishlist,
+    isSessionReliable,
+    userLoading,
+    sessionType,
+    visibleItems,
+    showToast,
+    t,
+  ]);
 
   const ListHeader = useMemo(() => {
     if (!wishlist) return null;
@@ -173,6 +246,9 @@ export default function WishlistDetail() {
               isOwner={isOwner}
               isSpoilerRevealed={isSpoilerRevealed}
               onItemChanged={applyOptimisticChange}
+              autoPurchase={item.id === autoPurchaseItemId}
+              onAutoPurchaseHandled={handleAutoPurchaseHandled}
+              onOwnWishlistPurchase={handleOwnWishlistPurchase}
             />
           </View>
         </View>
@@ -186,6 +262,9 @@ export default function WishlistDetail() {
       isSpoilerRevealed,
       numColumns,
       applyOptimisticChange,
+      autoPurchaseItemId,
+      handleAutoPurchaseHandled,
+      handleOwnWishlistPurchase,
     ],
   );
 
@@ -254,6 +333,10 @@ export default function WishlistDetail() {
           data={visibleItems}
           renderItem={renderItem}
           keyExtractor={(item) => item.id}
+          // Render every card when completing a purchase, so the item's card is mounted.
+          initialNumToRender={
+            isReturningToPurchase ? Math.max(visibleItems.length, 1) : undefined
+          }
           ListHeaderComponent={ListHeader}
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
@@ -277,6 +360,7 @@ export default function WishlistDetail() {
         onReveal={() => {
           setIsSpoilerRevealed(true);
         }}
+        notice={ownPurchaseNotice ? t("item.purchase.ownWishlist") : null}
       />
     </Surface>
   );

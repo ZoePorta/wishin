@@ -46,7 +46,7 @@
 
 ## 6. Observability
 
-- Proactively suggest **Sentry** breadcrumbs and **PostHog** events for critical state changes (e.g., successful reservations or failed concurrency checks).
+- Proactively suggest **Sentry** breadcrumbs and events (via `observability` in `src/utils/observability.ts`, ADR 033) for critical state changes (e.g., successful reservations or failed concurrency checks).
 
 ## 7. ADR Management
 

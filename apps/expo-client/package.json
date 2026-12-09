@@ -15,6 +15,7 @@
     "@expo-google-fonts/varela-round": "^0.4.1",
     "@expo/metro-runtime": "~6.1.2",
     "@expo/vector-icons": "^15.1.1",
+    "@sentry/react-native": "~7.2.0",
     "@wishin/domain": "file:../../packages/domain",
     "@wishin/infrastructure": "file:../../packages/infrastructure",
     "@wishin/shared": "file:../../packages/shared",

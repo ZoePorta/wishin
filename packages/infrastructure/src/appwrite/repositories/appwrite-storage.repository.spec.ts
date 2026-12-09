@@ -347,6 +347,51 @@ describe("AppwriteStorageRepository", () => {
       expect(result).toBeNull();
     });
 
+    describe("with a custom API domain", () => {
+      const fileUrl = (host: string, project = "project-123") =>
+        `https://${host}/v1/storage/buckets/${bucketId}/files/file-123/view?project=${project}`;
+      let customDomainRepo: AppwriteStorageRepository;
+
+      beforeEach(() => {
+        customDomainRepo = new AppwriteStorageRepository(
+          client,
+          "https://api.wishin.es/v1",
+          "project-123",
+          bucketId,
+          mockLogger,
+          mockObservability,
+        );
+      });
+
+      it("should still recognize images saved with the Appwrite Cloud endpoint", () => {
+        expect(
+          customDomainRepo.extractFileId(fileUrl("fra.cloud.appwrite.io")),
+        ).toBe("file-123");
+        expect(
+          customDomainRepo.extractFileId(fileUrl("cloud.appwrite.io")),
+        ).toBe("file-123");
+        expect(customDomainRepo.extractFileId(fileUrl("api.wishin.es"))).toBe(
+          "file-123",
+        );
+      });
+
+      it("should not trust look-alike hosts or other projects", () => {
+        expect(
+          customDomainRepo.extractFileId(
+            fileUrl("fra.cloud.appwrite.io.evil.com"),
+          ),
+        ).toBeNull();
+        expect(
+          customDomainRepo.extractFileId(fileUrl("evilcloud.appwrite.io")),
+        ).toBeNull();
+        expect(
+          customDomainRepo.extractFileId(
+            fileUrl("fra.cloud.appwrite.io", "other-project"),
+          ),
+        ).toBeNull();
+      });
+    });
+
     it("should return null for permissive path prefixes (regression)", () => {
       const customRepo = new AppwriteStorageRepository(
         client,

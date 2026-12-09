@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Accepted. Amended by [ADR 034](034-explaining-image-upload-failures.md) (upload error feedback).
 
 Amends [ADR 022](022-image-management-via-appwrite-storage.md)
 

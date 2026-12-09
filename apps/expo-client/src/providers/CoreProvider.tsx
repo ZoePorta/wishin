@@ -21,11 +21,18 @@ import {
   EnsureProfileUseCase,
   IncompleteRegistrationError,
   OAuthCallbackError,
-  type ObservabilityService,
 } from "@wishin/domain";
 import { UniversalAlert } from "../utils/Alert";
 import { i18n } from "../i18n";
 import { getOAuthErrorMessage } from "../utils/auth-errors";
+import { logger, observability, reportError } from "../utils/observability";
+import { takeOAuthCallbackUrl } from "../utils/oauth-callback-url";
+import {
+  clearPendingPurchase,
+  discardPendingPurchaseOnPageRestore,
+  getSessionStorage,
+} from "../utils/pending-purchase";
+import { isExpectedAuthError } from "../utils/auth-errors";
 
 /**
  * Checks whether a `?error=` query value is the JSON payload Appwrite appends on an
@@ -49,63 +56,6 @@ function isAppwriteOAuthErrorParam(raw: string | null): boolean {
 }
 
 /**
- * Adapter that maps console methods to the Logger interface.
- */
-const consoleLogger = {
-  debug: (msg: string, ctx?: Record<string, unknown>) => {
-    // eslint-disable-next-line no-console
-    console.debug(msg, ctx);
-  },
-  info: (msg: string, ctx?: Record<string, unknown>) => {
-    // eslint-disable-next-line no-console
-    console.info(msg, ctx);
-  },
-  warn: (msg: string, ctx?: Record<string, unknown>) => {
-    console.warn(msg, ctx);
-  },
-  error: (msg: string, ctx?: Record<string, unknown>) => {
-    console.error(msg, ctx);
-  },
-};
-
-/**
- * Shared observability implementation.
- * Sentry and PostHog are wired in production.
- */
-const OBSERVABILITY: ObservabilityService = {
-  addBreadcrumb: (message, category, data) => {
-    if (process.env.NODE_ENV === "production") {
-      try {
-        if (typeof Sentry !== "undefined") {
-          Sentry.addBreadcrumb({ message, category, data });
-        } else {
-          console.warn(`[Sentry Missing] ${category ?? "info"}: ${message}`);
-        }
-      } catch (err) {
-        console.warn("[Sentry Error] failed to add breadcrumb", err);
-      }
-    } else {
-      console.warn(`[Breadcrumb] ${category ?? "info"}: ${message}`, data);
-    }
-  },
-  trackEvent: (name, props) => {
-    if (process.env.NODE_ENV === "production") {
-      try {
-        if (typeof posthog !== "undefined") {
-          posthog.capture(name, props);
-        } else {
-          console.warn(`[PostHog Missing] ${name}`);
-        }
-      } catch (err) {
-        console.warn("[PostHog Error] failed to track event", err);
-      }
-    } else {
-      console.warn(`[Event] ${name}`, props);
-    }
-  },
-};
-
-/**
  * Constructs and returns Appwrite-backed repository instances used by the app.
  *
  * This factory does not cache instances; callers are responsible for managing repository lifecycles.
@@ -125,8 +75,8 @@ function createRepositories() {
     Config.appwrite.databaseId,
     Config.collections.wishlists,
     Config.collections.wishlistItems,
-    consoleLogger,
-    OBSERVABILITY,
+    logger,
+    observability,
   );
 
   const transactionRepository = new AppwriteTransactionRepository(
@@ -150,7 +100,7 @@ function createRepositories() {
     Config.appwrite.projectId,
     Config.appwrite.databaseId,
     Config.collections.profiles,
-    consoleLogger,
+    logger,
     oauthRedirectUrl,
   );
 
@@ -165,8 +115,8 @@ function createRepositories() {
     Config.appwrite.endpoint,
     Config.appwrite.projectId,
     Config.appwrite.bucketId,
-    consoleLogger,
-    OBSERVABILITY,
+    logger,
+    observability,
   );
 
   return {
@@ -210,8 +160,15 @@ export const CoreProvider: React.FC<CoreProviderProps> = ({
     }
   }, []);
 
+  // Leaving Google sign-in with Back restores the page without reloading it (ADR 036).
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof window === "undefined") return;
+    return discardPendingPurchaseOnPageRestore(window, getSessionStorage());
+  }, []);
+
   useEffect(() => {
     if (initError) {
+      reportError(initError, undefined, { flow: "config" });
       onConfigError(initError);
     }
   }, [initError, onConfigError]);
@@ -227,11 +184,15 @@ export const CoreProvider: React.FC<CoreProviderProps> = ({
 
         // Web OAuth Callback Capture
         if (Platform.OS === "web" && typeof window !== "undefined") {
-          const params = new URLSearchParams(window.location.search);
+          // The credentials were already taken out of the address bar before Sentry started.
+          const callbackUrl = takeOAuthCallbackUrl() ?? window.location.href;
+          const params = new URL(callbackUrl).searchParams;
           const userId = params.get("userId");
           const secret = params.get("secret");
 
           if (params.get("oauth_error")) {
+            // Sign-in failed: don't complete a purchase on some later, unrelated sign-in.
+            clearPendingPurchase(getSessionStorage());
             window.history.replaceState(
               { path: window.location.pathname },
               "",
@@ -252,8 +213,8 @@ export const CoreProvider: React.FC<CoreProviderProps> = ({
           ) {
             // Appwrite may redirect back with `?error=` instead of credentials; completeGoogleOAuth surfaces it as OAuthCallbackError
             try {
-              const verbatimUrl = window.location.href;
-              // Strip the sensitive query parameters from the URL safely
+              const verbatimUrl = callbackUrl;
+              // Strip any remaining callback parameters from the URL
               const newUrl =
                 window.location.protocol +
                 "//" +
@@ -265,7 +226,7 @@ export const CoreProvider: React.FC<CoreProviderProps> = ({
                 await repos.authRepository.completeGoogleOAuth(verbatimUrl);
               const ensureProfileUseCase = new EnsureProfileUseCase(
                 repos.profileRepository,
-                consoleLogger,
+                logger,
               );
               await ensureProfileUseCase.execute(
                 authResult.userId,
@@ -274,6 +235,11 @@ export const CoreProvider: React.FC<CoreProviderProps> = ({
               );
             } catch (authError) {
               console.error("Failed to complete Web OAuth flow", authError);
+              clearPendingPurchase(getSessionStorage());
+              // Includes a session created without a profile (IncompleteRegistrationError).
+              if (!isExpectedAuthError(authError)) {
+                reportError(authError, undefined, { flow: "oauth_callback" });
+              }
 
               if (
                 isMounted &&
@@ -350,6 +316,7 @@ export const CoreProvider: React.FC<CoreProviderProps> = ({
           !isTimeout &&
           !isAppwriteTransient
         ) {
+          reportError(error, undefined, { flow: "session_restore" });
           onConfigError(
             error instanceof Error ? error : new Error(String(error)),
           );
@@ -387,8 +354,8 @@ export const CoreProvider: React.FC<CoreProviderProps> = ({
       storageRepository={repos.storageRepository}
       userRepository={repos.authRepository}
       authRepository={repos.authRepository}
-      logger={consoleLogger}
-      observability={OBSERVABILITY}
+      logger={logger}
+      observability={observability}
     >
       <UserProvider>
         <ToastProvider>{children}</ToastProvider>

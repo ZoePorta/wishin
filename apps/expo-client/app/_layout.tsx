@@ -1,4 +1,5 @@
-import { Stack } from "expo-router";
+import { Stack, useNavigationContainerRef } from "expo-router";
+import * as Sentry from "@sentry/react-native";
 import { useState, useEffect } from "react";
 import { StatusBar } from "expo-status-bar";
 import { StyleSheet, useColorScheme, Platform } from "react-native";
@@ -19,6 +20,20 @@ import { VarelaRound_400Regular } from "@expo-google-fonts/varela-round";
 import { Layout } from "../src/constants/Layout";
 import { useTranslation } from "react-i18next";
 import { useDeviceLanguageSync } from "../src/i18n";
+import { Config } from "../src/constants/Config";
+import {
+  initObservability,
+  navigationIntegration,
+} from "../src/utils/observability";
+import { stripOAuthCallbackCredentials } from "../src/utils/oauth-callback-url";
+
+// Before Sentry starts, so Session Replay never records the sign-in secret in the URL.
+stripOAuthCallbackCredentials(
+  Platform.OS === "web" && typeof window !== "undefined" ? window : undefined,
+);
+
+// Before anything renders, so errors during startup are captured too (ADR 033).
+initObservability({ ...Config.sentry, platform: Platform.OS });
 
 SplashScreen.preventAutoHideAsync().catch((e: unknown) => {
   console.error("Failed to prevent splash screen auto hide", e);
@@ -26,8 +41,9 @@ SplashScreen.preventAutoHideAsync().catch((e: unknown) => {
 
 /**
  * Root orchestrator component that manages dependencies and routing.
+ * Wrapped with `Sentry.wrap` so render errors and touch breadcrumbs reach Sentry.
  */
-export default function Root() {
+function Root() {
   const [initError, setInitError] = useState<Error | null>(null);
   const colorScheme = useColorScheme();
   useDeviceLanguageSync();
@@ -86,6 +102,11 @@ function RootLayout() {
   const theme = useTheme<AppTheme>();
   const colorScheme = useColorScheme();
   const { t } = useTranslation();
+  const navigationRef = useNavigationContainerRef();
+
+  useEffect(() => {
+    navigationIntegration.registerNavigationContainer(navigationRef);
+  }, [navigationRef]);
 
   return (
     <Surface style={styles.container}>
@@ -113,6 +134,8 @@ function RootLayout() {
     </Surface>
   );
 }
+
+export default Sentry.wrap(Root);
 
 const styles = StyleSheet.create({
   container: {

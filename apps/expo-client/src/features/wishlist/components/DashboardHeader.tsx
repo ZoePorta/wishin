@@ -7,7 +7,8 @@ import { type AppTheme } from "../../../theme/theme";
 import { useTranslation } from "react-i18next";
 
 interface DashboardHeaderProps {
-  wishlist: WishlistOutput;
+  /** The owner's wishlist; omit it when they don't have one (only the profile is shown). */
+  wishlist?: WishlistOutput | null;
   profile?: ProfileOutput | null;
   onEditAvatar?: () => void;
   onEditUsername?: () => void;
@@ -25,7 +26,7 @@ const CONTAINER_PADDING = 12;
  * Uses Material Design 3 components.
  *
  * @param {DashboardHeaderProps} props - The component props.
- * @param {WishlistOutput} props.wishlist - The wishlist object whose title and description are shown.
+ * @param {WishlistOutput | null} [props.wishlist] - The wishlist whose title and description are shown, if any.
  * @param {ProfileOutput | null} [props.profile] - The current user's profile information.
  * @returns {JSX.Element} The rendered dashboard header.
  */
@@ -104,17 +105,19 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
         </View>
       </View>
 
-      <View style={styles.contentBlock}>
-        <Text variant="headlineLarge" style={styles.title}>
-          {wishlist.title}
-        </Text>
-        {wishlist.description && (
-          <Text variant="bodyLarge" style={styles.description}>
-            {wishlist.description}
+      {wishlist && (
+        <View style={styles.contentBlock}>
+          <Text variant="headlineLarge" style={styles.title}>
+            {wishlist.title}
           </Text>
-        )}
-        <Divider style={styles.divider} />
-      </View>
+          {wishlist.description && (
+            <Text variant="bodyLarge" style={styles.description}>
+              {wishlist.description}
+            </Text>
+          )}
+          <Divider style={styles.divider} />
+        </View>
+      )}
     </View>
   );
 };

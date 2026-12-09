@@ -36,6 +36,11 @@ export const en = {
     emailLabel: "Email",
     passwordLabel: "Password",
     togglePasswordVisibility: "Toggle password visibility",
+    sessionNotReady: {
+      title: "You're signed in",
+      message:
+        "But we couldn't load your account. Please try again in a moment.",
+    },
     login: {
       title: "Welcome Back!",
       subtitle: "Hi there! Great to see you. Log in to manage your wishlists.",
@@ -74,6 +79,7 @@ export const en = {
   home: {
     tagline: "Share your wishes with the world",
     redirecting: "Redirecting to your dashboard...",
+    returningToWishlist: "Taking you back to the wishlist...",
     almostThereTitle: "Almost there!",
     almostThereMessage:
       "Your registration is almost complete. Please wait for the profile setup feature.",
@@ -115,6 +121,13 @@ export const en = {
     actionsA11y: "Wishlist actions",
     closeItemModalA11y: "Close item modal",
     closeEditWishlistA11y: "Close edit wishlist modal",
+    closeCreateWishlistA11y: "Close create wishlist modal",
+    createFailed: "We couldn't create your wishlist. Please try again.",
+    noWishlist: {
+      title: "You don't have a wishlist yet",
+      body: "Create one to share what you'd love to get. Or simply use Wishin to mark the gifts you buy from other people's lists.",
+      create: "Create my wishlist",
+    },
     shareMessage: "Check out my wishlist “{{title}}” on Wishin",
     linkCopied: "Link copied to clipboard",
     shareFailedTitle: "Share Failed",
@@ -215,8 +228,18 @@ export const en = {
     },
     purchase: {
       success: "Awesome! You've marked 1 x {{name}} as purchased.",
+      successAfterSignIn:
+        "You're signed in, and we've marked 1 x {{name}} as purchased.",
+      ownWishlist:
+        "This is your own wishlist, so we didn't mark anything as purchased.",
+      noLongerAvailable:
+        "{{name}} is no longer available, so we didn't mark it as purchased.",
+      itemGone:
+        "The gift you picked is no longer available, so we didn't mark it as purchased.",
       undone: "Purchase undone successfully.",
       failedTitle: "Purchase Failed",
+      failedAfterSignInTitle: "You're signed in, but we couldn't mark it",
+      tapAgain: 'When you can, tap "got it!" on {{name}} again.',
       undoFailedTitle: "Undo Failed",
       guestSessionFailed: "Failed to create guest session.",
     },
@@ -259,10 +282,28 @@ export const en = {
       "Permission to access the photo gallery is required to upload images.",
     pickFailed: "Failed to pick an image. Please try again.",
     photoFailed: "Failed to take a photo. Please try again.",
-    uploadFailedTitle: "Upload Failed",
-    uploadFailedMessage: "Could not upload the image. Please try again.",
     notAnImageTitle: "That's not an image",
     notAnImageMessage: "Please choose a photo (JPG, PNG, WebP…).",
+  },
+  imageUploadErrors: {
+    offlineTitle: "No connection",
+    offlineMessage:
+      "Your device seems to be offline. Check your connection and try again.",
+    sessionExpiredTitle: "Your session has expired",
+    sessionExpiredMessage: "Sign in again and try once more.",
+    tooLargeTitle: "Image too large",
+    tooLargeMessage:
+      "This image is too big for us. Try a smaller one, or take a screenshot of it.",
+    unsupportedFormatTitle: "Format not supported",
+    unsupportedFormatMessage:
+      "We can't use this image format. Try a JPG or PNG photo.",
+    serverTitle: "Our server is having trouble",
+    serverMessage:
+      "It's not you: our server couldn't save the image. Please try again in a few minutes.",
+    unknownTitle: "Oops, that's on us",
+    unknownMessage:
+      "It's not you: something went wrong on our side. You can try again.",
+    reference: "We've been notified. Reference code: {{reference}}",
   },
   errors: {
     nameTooShort:
@@ -287,9 +328,10 @@ export const en = {
     generalTitle: "Something went wrong",
     generalMessage:
       "An unexpected error occurred. Please try restarting the application.",
-    configTitle: "Configuration Error",
+    configTitle: "We couldn't start",
     configMessage:
-      "It seems like some required environment variables are missing. Please ensure your .env file is correctly configured with Appwrite credentials.",
+      "It's not you: something went wrong on our side while starting Wishin. Please try again in a moment.",
+    configReported: "We've been notified.",
     tryAgain: "Try Again",
   },
 };

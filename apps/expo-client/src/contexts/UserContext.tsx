@@ -13,7 +13,18 @@ import {
   useAuthRepository,
 } from "./WishlistRepositoryContext";
 import { Config } from "../constants/Config";
-import { AppwriteException, isNetworkError } from "@wishin/infrastructure";
+import { identifyUser, reportError } from "../utils/observability";
+import {
+  SESSION_TIMEOUT_MESSAGE,
+  classifySessionRefreshError,
+} from "../utils/session-refresh-errors";
+import { isNetworkError } from "@wishin/infrastructure";
+import { createOperationTracker } from "../utils/operation-tracker";
+import {
+  appliedUserId,
+  loadUntilApplied,
+  type UserLoadResult,
+} from "../utils/load-until-applied";
 
 interface UserContextValue {
   /** The unique identifier of the current user, or null if not loaded yet. */
@@ -30,7 +41,7 @@ interface UserContextValue {
   loading: boolean;
   /** Error message if the user ID could not be fetched. */
   error: string | null;
-  /** Refetch the current user ID. */
+  /** Refetch the current user ID; `null` if none, failed, or superseded by a newer fetch. */
   refetch: () => Promise<string | null>;
   /** Explicitly login as a guest. */
   loginAsGuest: () => Promise<void>;
@@ -59,11 +70,24 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
   const [userId, setUserId] = useState<string | null>(null);
   const [sessionType, setSessionType] =
     useState<UserContextValue["sessionType"]>(null);
-  const [loading, setLoading] = useState(false);
+  // Starts loading: the user is fetched on mount, and until then "no session" is not known.
+  // Starting at false let screens act on that unknown state (e.g. drop a pending purchase).
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [sessionIndeterminate, setSessionIndeterminate] = useState(false);
+  // Only the latest fetch may update the user: an older one that resolves later (e.g. a sign-in
+  // retry left running after its modal closed) would overwrite a newer identity.
+  const fetches = React.useRef(createOperationTracker()).current;
 
-  const fetchUser = useCallback(async () => {
+  /**
+   * Loads the current user and session type into the context.
+   *
+   * @returns The user ID (`null` if there is none or loading failed), and whether it was
+   *   applied: if a newer load started meanwhile, that one owns the state and this result is
+   *   only returned.
+   */
+  const loadUser = useCallback(async (): Promise<UserLoadResult> => {
+    const isCurrent = fetches.start();
     setLoading(true);
     setError(null);
     let timeoutId: NodeJS.Timeout | null = null;
@@ -71,7 +95,7 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
       // Protective timeout to prevent UI from hanging indefinitely if the repository is stuck (e.g. 503 errors) (ADR 027)
       const timeoutPromise = new Promise<never>((_, reject) => {
         timeoutId = setTimeout(() => {
-          reject(new Error("User resolution timeout"));
+          reject(new Error(SESSION_TIMEOUT_MESSAGE));
         }, Config.SESSION_TIMEOUT_MS);
       });
 
@@ -82,24 +106,26 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
         ]),
         timeoutPromise,
       ]);
+      if (!isCurrent()) return { id, applied: false };
       setUserId(id);
       setSessionType(type);
       setSessionIndeterminate(false);
-      return id;
+      return { id, applied: true };
     } catch (err: unknown) {
-      const isTransient =
-        (err instanceof AppwriteException &&
-          (/timeout|network/i.test(err.message) ||
-            err.code === 429 ||
-            err.code >= 500)) ||
-        isNetworkError(err) ||
-        (err instanceof Error && err.message === "User resolution timeout");
+      const { keepUser, report } = classifySessionRefreshError(
+        err,
+        isNetworkError,
+      );
+      if (report) {
+        reportError(err, undefined, { flow: "session_refresh" });
+      }
+      if (!isCurrent()) return { id: null, applied: false };
 
       const message =
         err instanceof Error ? err.message : "Failed to fetch user session";
       setError(message);
 
-      if (isTransient) {
+      if (keepUser) {
         setSessionIndeterminate(true);
         // Keep last known userId and sessionType (ADR 027)
       } else {
@@ -109,15 +135,27 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
       }
 
       console.error("UserProvider error:", message);
-      return null;
+      return { id: null, applied: true };
     } finally {
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
       if (timeoutId !== null) {
         clearTimeout(timeoutId);
       }
-      setLoading(false);
+      // A newer fetch is still running: it ends the loading state.
+      if (isCurrent()) setLoading(false);
     }
-  }, [repository]);
+  }, [repository, fetches]);
+
+  /**
+   * Reloads the current user.
+   *
+   * @returns The user ID, or `null` if there is none, loading failed, or a newer load superseded
+   *   this one (its ID never reached the state, so it is not a ready session).
+   */
+  const fetchUser = useCallback(
+    async () => appliedUserId(await loadUser()),
+    [loadUser],
+  );
 
   const loginAsGuest = useCallback(async () => {
     if (userId) return;
@@ -126,7 +164,8 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
     setError(null);
     try {
       await authRepository.loginAnonymously();
-      const id = await fetchUser();
+      // The guest ID must reach the state (the purchase waits for it), not just be found.
+      const id = await loadUntilApplied(loadUser);
 
       if (!id) {
         const message = "No user identity resolved after guest login";
@@ -143,11 +182,16 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
     } finally {
       setLoading(false);
     }
-  }, [authRepository, fetchUser]);
+  }, [authRepository, loadUser]);
 
   useEffect(() => {
     void fetchUser();
   }, [fetchUser]);
+
+  // Tag error reports with the user ID only, so a user's report can be traced (ADR 033).
+  useEffect(() => {
+    identifyUser(userId);
+  }, [userId]);
 
   const value = useMemo(
     () => ({

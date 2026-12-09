@@ -1,5 +1,12 @@
 import React, { useState } from "react";
-import { View, StyleSheet, Platform, Pressable, Share } from "react-native";
+import {
+  View,
+  ScrollView,
+  StyleSheet,
+  Platform,
+  Pressable,
+  Share,
+} from "react-native";
 import { UniversalAlert as Alert } from "../../src/utils/Alert";
 import { Stack, router } from "expo-router";
 import {
@@ -32,6 +39,8 @@ import { WishlistForm } from "../../src/features/wishlist/components/WishlistFor
 import { AddItemForm } from "../../src/features/wishlist/components/AddItemForm";
 import { DashboardHeader } from "../../src/features/wishlist/components/DashboardHeader";
 import { DashboardContent } from "../../src/features/wishlist/components/DashboardContent";
+import { NoWishlistState } from "../../src/features/wishlist/components/NoWishlistState";
+import { Layout } from "../../src/constants/Layout";
 import { ItemDetailModal } from "../../src/features/wishlist/components/ItemDetailModal";
 import { useImagePickerAndUpload } from "../../src/hooks/useImagePickerAndUpload";
 import { useUpdateProfile } from "../../src/features/profile/hooks/useUpdateProfile";
@@ -131,6 +140,7 @@ export default function OwnerDashboard() {
   const loading = wishlistLoading || profileLoading;
 
   const [isEditing, setIsEditing] = useState(false);
+  const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
   const [isItemModalVisible, setIsItemModalVisible] = useState(false);
   const [updating, setUpdating] = useState(false);
   const [editingItem, setEditingItem] = useState<
@@ -268,21 +278,23 @@ export default function OwnerDashboard() {
         />
 
         {!wishlist ? (
-          <View style={styles.formContainer}>
-            <PaperText
-              variant="headlineSmall"
-              style={[styles.sectionTitle, { color: theme.colors.onSurface }]}
-            >
-              {t("dashboard.createTitle")}
-            </PaperText>
-            <WishlistForm
-              onSubmit={async (data) => {
-                await handleCreate(data);
+          // Having a wishlist is optional (people also sign up just to mark gifts),
+          // so the dashboard shows the profile and an invitation instead of the form.
+          <ScrollView contentContainerStyle={styles.noWishlistContent}>
+            <DashboardHeader
+              profile={profile}
+              onEditAvatar={() => {
+                void handleEditAvatar();
               }}
-              loading={creating}
-              currentUserId={userId ?? ""}
+              onEditUsername={handleEditUsername}
+              isUpdating={isAvatarUpdating}
             />
-          </View>
+            <NoWishlistState
+              onCreate={() => {
+                setIsCreateModalVisible(true);
+              }}
+            />
+          </ScrollView>
         ) : (
           <View style={styles.mainContent}>
             <DashboardContent
@@ -569,55 +581,100 @@ export default function OwnerDashboard() {
                 setIsItemModalVisible(true);
               }}
             />
+          </View>
+        )}
 
-            <Portal>
-              <Dialog
-                visible={isUsernameDialogVisible}
-                onDismiss={() => {
+        <Portal>
+          <Modal
+            visible={isCreateModalVisible && !wishlist}
+            onDismiss={() => {
+              setIsCreateModalVisible(false);
+            }}
+            contentContainerStyle={[
+              styles.modalContent,
+              commonStyles.modalContent,
+              { backgroundColor: theme.colors.surface },
+            ]}
+          >
+            <View style={styles.modalHeader}>
+              <PaperText
+                variant="headlineSmall"
+                accessibilityRole="header"
+                style={{ color: theme.colors.onSurface }}
+              >
+                {t("dashboard.createTitle")}
+              </PaperText>
+              <IconButton
+                icon="close"
+                onPress={() => {
+                  setIsCreateModalVisible(false);
+                }}
+                accessibilityLabel={t("dashboard.closeCreateWishlistA11y")}
+                style={commonStyles.minimumTouchTarget}
+              />
+            </View>
+            <WishlistForm
+              onSubmit={async (data) => {
+                const created = await handleCreate(data);
+                if (created) {
+                  observability.trackEvent("wishlist_created", {
+                    source: "dashboard_empty_state",
+                  });
+                  setIsCreateModalVisible(false);
+                } else {
+                  Alert.alert(t("common.error"), t("dashboard.createFailed"));
+                }
+              }}
+              loading={creating}
+              currentUserId={userId ?? ""}
+            />
+          </Modal>
+        </Portal>
+
+        <Portal>
+          <Dialog
+            visible={isUsernameDialogVisible}
+            onDismiss={() => {
+              setIsUsernameDialogVisible(false);
+            }}
+          >
+            <Dialog.Title>{t("dashboard.username.dialogTitle")}</Dialog.Title>
+            <Dialog.Content>
+              <TextInput
+                label={t("auth.usernameLabel")}
+                value={newUsername}
+                onChangeText={(text) => {
+                  setNewUsername(text);
+                  if (usernameError) setUsernameError(null);
+                }}
+                autoCapitalize="none"
+                mode="outlined"
+                error={!!usernameError}
+              />
+              <HelperText type="error" visible={!!usernameError}>
+                {usernameError}
+              </HelperText>
+            </Dialog.Content>
+            <Dialog.Actions>
+              <Button
+                onPress={() => {
                   setIsUsernameDialogVisible(false);
                 }}
               >
-                <Dialog.Title>
-                  {t("dashboard.username.dialogTitle")}
-                </Dialog.Title>
-                <Dialog.Content>
-                  <TextInput
-                    label={t("auth.usernameLabel")}
-                    value={newUsername}
-                    onChangeText={(text) => {
-                      setNewUsername(text);
-                      if (usernameError) setUsernameError(null);
-                    }}
-                    autoCapitalize="none"
-                    mode="outlined"
-                    error={!!usernameError}
-                  />
-                  <HelperText type="error" visible={!!usernameError}>
-                    {usernameError}
-                  </HelperText>
-                </Dialog.Content>
-                <Dialog.Actions>
-                  <Button
-                    onPress={() => {
-                      setIsUsernameDialogVisible(false);
-                    }}
-                  >
-                    {t("common.cancel")}
-                  </Button>
-                  <Button
-                    onPress={() => {
-                      void handleUpdateUsername();
-                    }}
-                    loading={isUsernameSaving}
-                    disabled={!newUsername.trim() || isUsernameSaving}
-                  >
-                    {t("common.save")}
-                  </Button>
-                </Dialog.Actions>
-              </Dialog>
-            </Portal>
-          </View>
-        )}
+                {t("common.cancel")}
+              </Button>
+              <Button
+                onPress={() => {
+                  void handleUpdateUsername();
+                }}
+                loading={isUsernameSaving}
+                disabled={!newUsername.trim() || isUsernameSaving}
+              >
+                {t("common.save")}
+              </Button>
+            </Dialog.Actions>
+          </Dialog>
+        </Portal>
       </Surface>
     </Portal.Host>
   );
@@ -638,13 +695,12 @@ const styles = StyleSheet.create({
     textAlign: "center",
     fontWeight: "600",
   },
-  formContainer: {
-    flex: 1,
-    padding: 24,
-  },
-  sectionTitle: {
-    marginBottom: 24,
-    fontWeight: "700",
+  noWishlistContent: {
+    padding: Layout.pagePadding,
+    paddingBottom: 40,
+    width: "100%",
+    maxWidth: 720,
+    alignSelf: "center",
   },
 
   modalContent: {

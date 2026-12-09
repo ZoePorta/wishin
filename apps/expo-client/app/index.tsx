@@ -14,6 +14,12 @@ import {
 import { EnsureProfileUseCase } from "@wishin/domain";
 import { Config } from "../src/constants/Config";
 import { validateRedirect } from "../src/utils/url";
+import {
+  clearPendingPurchase,
+  getSessionStorage,
+  peekPendingPurchase,
+  shouldDiscardPendingPurchase,
+} from "../src/utils/pending-purchase";
 import { LandingPage } from "../src/features/landing/LandingPage.web";
 import { useTranslation } from "react-i18next";
 import { getAuthErrorMessage } from "../src/utils/auth-errors";
@@ -25,7 +31,12 @@ import { getAuthErrorMessage } from "../src/utils/auth-errors";
 export default function Index() {
   const theme = useTheme();
   const { t } = useTranslation();
-  const { sessionType, loading: userLoading, refetch } = useUser();
+  const {
+    sessionType,
+    loading: userLoading,
+    isSessionReliable,
+    refetch,
+  } = useUser();
   const authRepo = useAuthRepository();
   const profileRepo = useProfileRepository();
   const logger = useLogger();
@@ -43,6 +54,13 @@ export default function Index() {
   );
 
   const normalizedRedirect = Array.isArray(redirect) ? redirect[0] : redirect;
+
+  // Web Google sign-in started from a wishlist item comes back here: return to that wishlist,
+  // which completes the purchase (see pending-purchase.ts).
+  const returnWishlistId =
+    sessionType === "registered"
+      ? (peekPendingPurchase(getSessionStorage())?.wishlistId ?? null)
+      : null;
 
   const handleLogin = useCallback(
     async (email: string, password: string) => {
@@ -112,14 +130,34 @@ export default function Index() {
 
   // Redirection logic
   useEffect(() => {
+    if (
+      shouldDiscardPendingPurchase({
+        loading: userLoading,
+        isSessionReliable,
+        sessionType,
+      })
+    ) {
+      // No sign-in came back from Google: a saved purchase belongs to an abandoned attempt.
+      // An indeterminate session (e.g. a network error) keeps it for when it resolves.
+      clearPendingPurchase(getSessionStorage());
+    }
     if (!userLoading && sessionType === "registered") {
       if (normalizedRedirect) {
         router.replace(validateRedirect(normalizedRedirect));
+      } else if (returnWishlistId) {
+        router.replace(validateRedirect(`/wishlist/${returnWishlistId}`));
       } else {
         router.replace("/owner/dashboard");
       }
     }
-  }, [userLoading, sessionType, router, normalizedRedirect]);
+  }, [
+    userLoading,
+    isSessionReliable,
+    sessionType,
+    router,
+    normalizedRedirect,
+    returnWishlistId,
+  ]);
 
   if (userLoading) {
     return (
@@ -139,7 +177,9 @@ export default function Index() {
       <Surface style={styles.loadingContainer}>
         <ActivityIndicator size="large" color={theme.colors.primary} />
         <Text variant="bodyLarge" style={styles.redirectText}>
-          {t("home.redirecting")}
+          {returnWishlistId
+            ? t("home.returningToWishlist")
+            : t("home.redirecting")}
         </Text>
       </Surface>
     );

@@ -38,6 +38,11 @@ export const es: TranslationResource = {
     emailLabel: "Correo electrónico",
     passwordLabel: "Contraseña",
     togglePasswordVisibility: "Mostrar u ocultar contraseña",
+    sessionNotReady: {
+      title: "Ya has iniciado sesión",
+      message:
+        "Pero no hemos podido cargar tu cuenta. Inténtalo de nuevo en un momento.",
+    },
     login: {
       title: "¡Hola de nuevo!",
       subtitle: "¡Qué alegría verte por aquí! Entra y sigue con tus listas.",
@@ -80,6 +85,7 @@ export const es: TranslationResource = {
   home: {
     tagline: "Comparte tus deseos con el mundo",
     redirecting: "Llevándote a tus listas...",
+    returningToWishlist: "Volviendo a la lista...",
     almostThereTitle: "¡Ya casi está!",
     almostThereMessage:
       "Tu registro está casi listo. ¡Muy pronto podrás terminar de configurar tu perfil!",
@@ -122,6 +128,14 @@ export const es: TranslationResource = {
     actionsA11y: "Acciones de la lista",
     closeItemModalA11y: "Cerrar ventana del artículo",
     closeEditWishlistA11y: "Cerrar ventana de edición de la lista",
+    closeCreateWishlistA11y: "Cerrar ventana de creación de la lista",
+    createFailed:
+      "Vaya, no hemos podido crear tu lista. ¿Lo intentamos otra vez?",
+    noWishlist: {
+      title: "Todavía no tienes ninguna lista",
+      body: "Crea una para compartir lo que te haría ilusión. O usa Wishin solo para marcar los regalos que compras de las listas de otras personas.",
+      create: "Crear mi lista",
+    },
     shareMessage: "Echa un vistazo a mi lista «{{title}}» en Wishin",
     linkCopied: "¡Enlace copiado! Ya puedes compartirlo 🎉",
     shareFailedTitle: "Vaya, no hemos podido compartirla",
@@ -226,8 +240,19 @@ export const es: TranslationResource = {
     purchase: {
       success:
         "¡Genial! Has marcado 1 x {{name}} como comprado. ¡Qué buen regalo! 🎁",
+      successAfterSignIn:
+        "¡Ya has iniciado sesión y hemos marcado 1 x {{name}} como comprado! 🎁",
+      ownWishlist:
+        "Esta es tu propia lista, así que no hemos marcado nada como comprado.",
+      noLongerAvailable:
+        "{{name}} ya no está disponible, así que no lo hemos marcado como comprado.",
+      itemGone:
+        "El regalo que elegiste ya no está disponible, así que no lo hemos marcado como comprado.",
       undone: "¡Hecho! Hemos deshecho la compra.",
       failedTitle: "Vaya, no hemos podido marcarlo",
+      failedAfterSignInTitle:
+        "Ya has iniciado sesión, pero no hemos podido marcarlo",
+      tapAgain: "Cuando puedas, vuelve a pulsar «¡lo tengo!» en {{name}}.",
       undoFailedTitle: "Vaya, no hemos podido deshacerlo",
       guestSessionFailed:
         "No hemos podido prepararte una sesión de invitado. ¿Lo intentamos otra vez?",
@@ -271,11 +296,29 @@ export const es: TranslationResource = {
     pickFailed: "Vaya, no hemos podido coger esa imagen. ¿Probamos con otra?",
     photoFailed:
       "Vaya, no hemos podido hacer la foto. ¿Lo intentamos otra vez?",
-    uploadFailedTitle: "Ups, no se ha subido",
-    uploadFailedMessage:
-      "No hemos podido subir la imagen. ¿Lo intentamos otra vez?",
     notAnImageTitle: "Eso no es una imagen",
     notAnImageMessage: "Elige una foto (JPG, PNG, WebP…).",
+  },
+  imageUploadErrors: {
+    offlineTitle: "Sin conexión",
+    offlineMessage:
+      "Parece que no tienes conexión a internet. Compruébala y vuelve a intentarlo.",
+    sessionExpiredTitle: "Tu sesión ha caducado",
+    sessionExpiredMessage: "Vuelve a iniciar sesión e inténtalo de nuevo.",
+    tooLargeTitle: "La imagen es demasiado grande",
+    tooLargeMessage:
+      "Esta imagen es demasiado grande para nosotros. Prueba con una más pequeña o hazle una captura.",
+    unsupportedFormatTitle: "Formato no compatible",
+    unsupportedFormatMessage:
+      "No podemos usar este formato de imagen. Prueba con una foto en JPG o PNG.",
+    serverTitle: "Nuestro servidor está fallando",
+    serverMessage:
+      "No es culpa tuya: nuestro servidor no ha podido guardar la imagen. Inténtalo de nuevo en unos minutos.",
+    unknownTitle: "Ups, el fallo es nuestro",
+    unknownMessage:
+      "No es culpa tuya: algo ha fallado por nuestra parte. Puedes volver a intentarlo.",
+    reference:
+      "Ya nos ha llegado el aviso. Código de referencia: {{reference}}",
   },
   errors: {
     nameTooShort:
@@ -301,9 +344,10 @@ export const es: TranslationResource = {
     generalTitle: "Ups, algo ha salido mal",
     generalMessage:
       "Ha pasado algo que no esperábamos. Prueba a cerrar y volver a abrir la app, ¡seguro que se arregla!",
-    configTitle: "Error de configuración",
+    configTitle: "No hemos podido arrancar",
     configMessage:
-      "Parece que faltan algunas variables de entorno obligatorias. Comprueba que tu archivo .env tiene configuradas las credenciales de Appwrite.",
+      "No es culpa tuya: algo ha fallado por nuestra parte al iniciar Wishin. Vuelve a intentarlo en un momento.",
+    configReported: "Ya nos ha llegado el aviso.",
     tryAgain: "Volver a intentarlo",
   },
 };
