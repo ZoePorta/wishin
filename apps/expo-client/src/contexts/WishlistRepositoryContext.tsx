@@ -5,6 +5,7 @@ import type {
   TransactionRepository,
   UserRepository,
   AuthRepository,
+  LegalAcceptanceRepository,
   ProfileRepository,
   StorageRepository,
   Logger,
@@ -16,6 +17,7 @@ interface WishlistRepositoryContextProps {
   transactionRepository: TransactionRepository;
   userRepository: UserRepository;
   authRepository: AuthRepository;
+  legalAcceptanceRepository: LegalAcceptanceRepository;
   profileRepository: ProfileRepository;
   storageRepository: StorageRepository;
   logger: Logger;
@@ -37,6 +39,7 @@ const WishlistRepositoryContext = createContext<
  * @param props.transactionRepository - The {@link TransactionRepository} instance.
  * @param props.userRepository - The {@link UserRepository} instance.
  * @param props.authRepository - The {@link AuthRepository} instance.
+ * @param props.legalAcceptanceRepository - The {@link LegalAcceptanceRepository} instance (ADR 037).
  * @param props.profileRepository - The {@link ProfileRepository} instance (required for the provider to function).
  * @param props.storageRepository - The {@link StorageRepository} instance.
  * @param props.logger - The {@link Logger} instance.
@@ -50,6 +53,7 @@ export const WishlistRepositoryProvider: React.FC<{
   transactionRepository: TransactionRepository;
   userRepository: UserRepository;
   authRepository: AuthRepository;
+  legalAcceptanceRepository: LegalAcceptanceRepository;
   profileRepository: ProfileRepository;
   storageRepository: StorageRepository;
   logger: Logger;
@@ -60,6 +64,7 @@ export const WishlistRepositoryProvider: React.FC<{
   transactionRepository,
   userRepository,
   authRepository,
+  legalAcceptanceRepository,
   profileRepository,
   storageRepository,
   logger,
@@ -72,6 +77,7 @@ export const WishlistRepositoryProvider: React.FC<{
       transactionRepository,
       userRepository,
       authRepository,
+      legalAcceptanceRepository,
       profileRepository,
       storageRepository,
       logger,
@@ -82,6 +88,7 @@ export const WishlistRepositoryProvider: React.FC<{
       transactionRepository,
       userRepository,
       authRepository,
+      legalAcceptanceRepository,
       profileRepository,
       storageRepository,
       logger,
@@ -152,6 +159,16 @@ export const useUserRepository = (): UserRepository => {
  */
 export const useAuthRepository = (): AuthRepository => {
   return useRepositories().authRepository;
+};
+
+/**
+ * Hook to consume only the {@link LegalAcceptanceRepository} from context (ADR 037).
+ *
+ * @returns The LegalAcceptanceRepository instance.
+ * @throws {Error} If used outside of a {@link WishlistRepositoryProvider}.
+ */
+export const useLegalAcceptanceRepository = (): LegalAcceptanceRepository => {
+  return useRepositories().legalAcceptanceRepository;
 };
 
 /**

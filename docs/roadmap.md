@@ -118,9 +118,10 @@
 
 ## Post-MVP / Future Enhancements
 
-- [ ] **Mobile Apps:**  (using Expo).
-  -  [ ] Native iOS version
-  -  [ ] Native Android version
+- [ ] **Mobile Apps:** (using Expo).
+  - [ ] Native iOS version
+  - [ ] Native Android version
+    - [ ] **New public APK (ADR 037):** the only published APK (v0.1.0) predates Sentry and the legal pages/acceptance, so its download was removed from the landing and the release marked as outdated. Before publishing a new one: test the native flows on a device, check the legal pages and `LegalAcceptanceGate` on Android, keep Session Replay off unless there is consent, then restore a download button (stable URL `releases/latest/download/wishin.apk`) and mention in the cookie policy anything new the app stores.
 - [x] **Google OAuth2:** Login/Register integration (UI implementation).
 - [ ] **Native Google Sign-In:** Replace the web/browser OAuth2 flow with the native Android Credential Manager / One Tap SDK. Requires registering the `es.wishin.app` `applicationId` together with the release signing SHA-1 fingerprint in Google Cloud Console.
 - [ ] **Quick Item Capture (Link Autofill & Share Intent):** Reduce the friction of creating a wish from scratch by prefilling item data (at least image, name and link; price/currency when available) from a product URL, Pinterest-style. Requires a new ADR (server-side metadata extraction).
@@ -145,6 +146,11 @@
   - [ ] `ReserveItem` use case integration.
   - [ ] `Confirm/Cancel` reservation UI and logic.
   - [ ] Smart Consumption (FIFO) for multiple reservations (ADR 024).
+  - [ ] **Update the legal texts (ADR 037):** the legal notice says reserving is "coming soon", and the privacy policy only mentions purchases. Describe reservations (data, who sees them, retention) in `legal.documents.*` (`en` and `es`) and bump `LEGAL_LAST_UPDATED`.
+- [ ] **Private Wishlists**: Let owners choose `Visibility.PRIVATE` (only the owner can see the wishlist). The domain already supports it; the UI always creates `LINK` wishlists.
+  - [ ] **Update the legal texts (ADR 037):** the privacy policy says private wishlists are "coming soon". Update the "Who can see your content" section (`en` and `es`) and bump `LEGAL_LAST_UPDATED`.
+- [ ] **In-App Account Deletion**: `delete-account` Appwrite Function (caller identified by `x-appwrite-user-id`) deleting the Auth user, profile, wishlists, items and Storage images; cancel open reservations and unlink purchases made in other people's wishlists (ADR 017). "Delete account" in the account menu, with confirmation.
+  - [ ] **Update the legal texts (ADR 037):** the privacy policy says deletion is requested by email. Explain the in-app option and bump `LEGAL_LAST_UPDATED`.
 - [ ] **Selective Pruning**: Implement logic to preserve reservations when reducing total quantity (replaces ADR 019).
 - [ ] **Advanced Notifications**: Implement real-time alerts for reservation cancellations (pruning, expiration).
 - [ ] **Transaction Data Sync**: Implement an Appwrite Function (DB Trigger) to synchronize denormalized fields and resolve data staleness (ADR 021).

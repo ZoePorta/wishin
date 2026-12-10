@@ -1,6 +1,12 @@
 import React from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
-import { Button, IconButton, useTheme } from "react-native-paper";
+import {
+  Button,
+  IconButton,
+  Menu,
+  Divider,
+  useTheme,
+} from "react-native-paper";
 import { useRouter } from "expo-router";
 import { useUser } from "../../contexts/UserContext";
 import { AuthModal } from "../auth/AuthModal";
@@ -8,6 +14,7 @@ import { useAuthRepository } from "../../contexts/WishlistRepositoryContext";
 import { addAlpha } from "../../utils/colors";
 import { logOutAndReconcile } from "../../utils/logout";
 import { useTranslation } from "react-i18next";
+import { legalDocumentPath } from "../../features/legal/legal-documents";
 
 /**
  * Configuration props for AuthButtons.
@@ -30,7 +37,8 @@ interface AuthButtonsProps {
 
 /**
  * Component that displays authentication buttons in the header.
- * Shows "Logout" if the user is registered or has an incomplete profile.
+ * Shows an account menu (privacy & legal, log out) if the user is registered or has an
+ * incomplete profile.
  * Shows "Log In" and "Get Started" links if the user is anonymous.
  *
  * @param {AuthButtonsProps} props - The component props.
@@ -54,6 +62,7 @@ export const AuthButtons: React.FC<AuthButtonsProps> = ({
   const authRepo = useAuthRepository();
   const [authModalVisible, setAuthModalVisible] = React.useState(false);
   const [authMode, setAuthMode] = React.useState<"login" | "register">("login");
+  const [accountMenuVisible, setAccountMenuVisible] = React.useState(false);
 
   const isRegistered = isSessionReliable && sessionType === "registered";
   const isAuthenticated =
@@ -119,17 +128,44 @@ export const AuthButtons: React.FC<AuthButtonsProps> = ({
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           />
         )}
-        <IconButton
-          icon="logout"
-          onPress={() => {
-            void handleLogout();
+        <Menu
+          visible={accountMenuVisible}
+          onDismiss={() => {
+            setAccountMenuVisible(false);
           }}
-          accessibilityLabel={t("header.logoutA11y")}
-          iconColor={theme.colors.onSurfaceVariant}
-          size={24}
-          style={styles.touchTarget}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        />
+          anchorPosition="bottom"
+          anchor={
+            <IconButton
+              icon="account-circle-outline"
+              onPress={() => {
+                setAccountMenuVisible(true);
+              }}
+              accessibilityLabel={t("header.accountMenuA11y")}
+              iconColor={theme.colors.onSurfaceVariant}
+              size={24}
+              style={styles.touchTarget}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            />
+          }
+        >
+          <Menu.Item
+            leadingIcon="shield-account-outline"
+            title={t("header.menu.legal")}
+            onPress={() => {
+              setAccountMenuVisible(false);
+              router.push(legalDocumentPath("privacy"));
+            }}
+          />
+          <Divider />
+          <Menu.Item
+            leadingIcon="logout"
+            title={t("header.menu.logout")}
+            onPress={() => {
+              setAccountMenuVisible(false);
+              void handleLogout();
+            }}
+          />
+        </Menu>
       </View>
     );
   }

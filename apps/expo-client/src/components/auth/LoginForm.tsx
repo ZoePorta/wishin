@@ -12,6 +12,18 @@ import {
 } from "react-native-paper";
 import { commonStyles } from "../../theme/common-styles";
 import { useTranslation } from "react-i18next";
+import {
+  clearPendingLegalAcceptance,
+  getPendingLegalAcceptanceStorage,
+} from "../../features/legal/pending-legal-acceptance";
+
+/**
+ * Discards boxes ticked earlier in the sign-up form: they must never count as acceptance for
+ * an account signed into from here (ADR 037).
+ */
+const discardSignUpAcceptance = () => {
+  clearPendingLegalAcceptance(getPendingLegalAcceptanceStorage());
+};
 import { useGoogleSignIn } from "../../hooks/useGoogleSignIn";
 
 /**
@@ -68,6 +80,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
   const combinedError = error ?? googleError;
 
   const handleSubmit = async () => {
+    discardSignUpAcceptance();
     if (!email || !password) {
       setError(t("auth.login.missingFields"));
       return;
@@ -113,6 +126,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
             icon="google"
             onPress={() => {
               setError(null);
+              discardSignUpAcceptance();
               void handleGoogleSignIn();
             }}
             loading={googleLoading}

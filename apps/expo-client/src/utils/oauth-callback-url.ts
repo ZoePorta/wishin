@@ -13,9 +13,8 @@ let capturedUrl: string | null = null;
  * Removes the Google sign-in credentials (`?userId=…&secret=…`) from the address bar and keeps
  * the original URL for {@link takeOAuthCallbackUrl}.
  *
- * Call it before Sentry starts: Session Replay records the page URL when it starts, and masking
- * text does not hide URLs, so a failed sign-in could otherwise send the secret to Sentry
- * (ADR 033).
+ * Call it before Sentry starts: error events and navigation breadcrumbs record the page URL, so a
+ * failed sign-in could otherwise send the secret to Sentry (ADR 033).
  *
  * @param win - The browser window, or `undefined` outside a browser (no-op).
  */

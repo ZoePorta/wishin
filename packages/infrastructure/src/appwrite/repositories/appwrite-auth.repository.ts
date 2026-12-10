@@ -7,8 +7,14 @@ import {
   AppwriteException,
   type Models,
 } from "react-native-appwrite";
-import { OAuthCallbackError } from "@wishin/domain";
-import type { AuthRepository, UserRepository, Logger } from "@wishin/domain";
+import { InvalidOperationError, OAuthCallbackError } from "@wishin/domain";
+import type {
+  AuthRepository,
+  UserRepository,
+  Logger,
+  LegalAcceptanceRepository,
+  LegalAcceptanceRecord,
+} from "@wishin/domain";
 import type {
   AuthenticatedAuthResult,
   AnonymousAuthResult,
@@ -29,11 +35,18 @@ function forgetFallbackSession(): void {
   }
 }
 
+/** Account preference that stores the member's legal acceptance (ADR 037). */
+const LEGAL_ACCEPTANCE_PREF = "legalAcceptance";
+
 /**
- * Appwrite implementation of the AuthRepository and UserRepository.
+ * Appwrite implementation of the AuthRepository, UserRepository and LegalAcceptanceRepository.
  */
 export class AppwriteAuthRepository
-  implements AuthRepository, UserRepository, SessionAwareRepository
+  implements
+    AuthRepository,
+    UserRepository,
+    LegalAcceptanceRepository,
+    SessionAwareRepository
 {
   private readonly account: Account;
   private readonly tablesDb: TablesDB;
@@ -158,6 +171,70 @@ export class AppwriteAuthRepository
       }
       throw error;
     }
+  }
+
+  /**
+   * Reads the member's legal acceptance from the account preferences (ADR 037).
+   *
+   * @returns A Promise resolving to the record, or `null` without a session, without a record
+   * or with a malformed one.
+   * @throws {AppwriteException} For non-401 errors while reading the account.
+   */
+  async findForCurrentUser(): Promise<LegalAcceptanceRecord | null> {
+    const user = await this.resolveSession();
+    const stored: unknown = (
+      user?.prefs as Record<string, unknown> | undefined
+    )?.[LEGAL_ACCEPTANCE_PREF];
+    if (typeof stored !== "object" || stored === null) return null;
+
+    const { version, acceptedAt } = stored as Record<string, unknown>;
+    if (typeof version !== "string" || typeof acceptedAt !== "string") {
+      return null;
+    }
+    const date = new Date(acceptedAt);
+    return Number.isNaN(date.getTime()) ? null : { version, acceptedAt: date };
+  }
+
+  /**
+   * Saves a member's legal acceptance in the account preferences, keeping the other
+   * preferences (Appwrite replaces the whole object) (ADR 037).
+   *
+   * Reads the signed-in account again instead of using the cached session: another tab
+   * may have switched accounts since the acceptance was asked for, and the acceptance
+   * must never be recorded on an account that did not give it.
+   *
+   * @param memberId - The member who accepted.
+   * @param record - The acceptance to save.
+   * @returns A Promise that resolves once it is saved.
+   * @throws {InvalidOperationError} If no member, or another member, is signed in.
+   * @throws {AppwriteException} If Appwrite rejects the read or the update.
+   */
+  async saveForMember(
+    memberId: string,
+    record: LegalAcceptanceRecord,
+  ): Promise<void> {
+    this.invalidateSessionCache();
+    const user = await this.resolveSession();
+    if (!user) {
+      throw new InvalidOperationError(
+        "Cannot save the legal acceptance without a session",
+      );
+    }
+    if (user.$id !== memberId) {
+      throw new InvalidOperationError(
+        "Cannot save the legal acceptance: another member is signed in",
+      );
+    }
+    await this.account.updatePrefs({
+      prefs: {
+        ...user.prefs,
+        [LEGAL_ACCEPTANCE_PREF]: {
+          version: record.version,
+          acceptedAt: record.acceptedAt.toISOString(),
+        },
+      },
+    });
+    this.invalidateSessionCache();
   }
 
   /**
@@ -348,7 +425,8 @@ export class AppwriteAuthRepository
    * @param callbackUrl - The full URL received from the OAuth2 redirect.
    * @returns A Promise that resolves to the authentication result.
    * @throws {Error} If the callback URL is malformed.
-   * @throws {OAuthCallbackError} If Appwrite redirected with an error, or the callback lacks userId/secret.
+   * @throws {OAuthCallbackError} If Appwrite redirected with an error, the callback lacks userId/secret,
+   * or another account is signed in by the time the session is read (e.g. from another tab).
    * @throws {AppwriteException} If session creation or account retrieval fails.
    */
   async completeGoogleOAuth(
@@ -425,6 +503,19 @@ export class AppwriteAuthRepository
 
     if (!user) {
       throw new Error("Failed to resolve session after OAuth completion");
+    }
+
+    // The session is shared between tabs: another one may have signed into a different
+    // account since the callback's session was created. Never report that one as signed in
+    // here (callers bind the sign-up's legal acceptance to it, ADR 037).
+    if (user.$id !== userId) {
+      const detail = "OAuth2 callback account is no longer the signed-in one";
+      this.logger.error(detail, { reason: "invalid_callback" });
+      throw new OAuthCallbackError(
+        "invalid_callback",
+        "Google sign-in couldn't be completed. Please try again.",
+        { cause: detail },
+      );
     }
 
     return {

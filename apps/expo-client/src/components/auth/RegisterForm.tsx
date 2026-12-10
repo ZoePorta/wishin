@@ -12,6 +12,15 @@ import {
 } from "react-native-paper";
 import { commonStyles } from "../../theme/common-styles";
 import { useTranslation } from "react-i18next";
+import {
+  LegalConsentFields,
+  useLegalConsent,
+} from "../../features/legal/LegalConsentFields";
+import {
+  getPendingLegalAcceptanceStorage,
+  savePendingLegalAcceptance,
+} from "../../features/legal/pending-legal-acceptance";
+import { LEGAL_ACCEPTANCE_VERSION } from "../../features/legal/legal-documents";
 import { useGoogleSignIn } from "../../hooks/useGoogleSignIn";
 import { getAuthErrorMessage } from "../../utils/auth-errors";
 
@@ -72,6 +81,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
   const [showPassword, setShowPassword] = useState(false);
   const [username, setUsername] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const consent = useLegalConsent();
 
   const {
     signIn: handleGoogleSignIn,
@@ -82,7 +92,24 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
 
   const combinedError = error ?? googleError;
 
+  /**
+   * Both boxes must be ticked before any sign-up (ADR 037). The account doesn't exist yet, so
+   * the acceptance is kept as pending and recorded on it by `LegalAcceptanceGate` once signed in
+   * (the sign-up flow binds it to the account once it succeeds, see pending-legal-acceptance.ts).
+   *
+   * @returns {boolean} Whether the user may sign up.
+   */
+  const ensureConsent = (): boolean => {
+    if (!consent.ensureConsent()) return false;
+    savePendingLegalAcceptance(
+      getPendingLegalAcceptanceStorage(),
+      LEGAL_ACCEPTANCE_VERSION,
+    );
+    return true;
+  };
+
   const handleSubmit = async () => {
+    if (!ensureConsent()) return;
     if (!email || !password || !username) {
       setError(t("auth.register.missingFields"));
       return;
@@ -126,6 +153,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
             icon="google"
             onPress={() => {
               setError(null);
+              if (!ensureConsent()) return;
               void handleGoogleSignIn();
             }}
             loading={googleLoading}
@@ -242,6 +270,8 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
         }
         error={!!error && !password}
       />
+
+      <LegalConsentFields {...consent.fieldsProps} />
 
       <HelperText
         type="error"

@@ -13,6 +13,7 @@ import { ConfigErrorScreen } from "../src/components/core/ConfigErrorScreen";
 import { GeneralErrorScreen } from "../src/components/core/GeneralErrorScreen";
 import { CoreProvider } from "../src/providers/CoreProvider";
 import { Header } from "../src/components/layout/Header";
+import { LegalAcceptanceGate } from "../src/features/legal/LegalAcceptanceGate";
 import * as SplashScreen from "expo-splash-screen";
 import { useFonts } from "expo-font";
 import { Aclonica_400Regular } from "@expo-google-fonts/aclonica";
@@ -27,13 +28,13 @@ import {
 } from "../src/utils/observability";
 import { stripOAuthCallbackCredentials } from "../src/utils/oauth-callback-url";
 
-// Before Sentry starts, so Session Replay never records the sign-in secret in the URL.
+// Before Sentry starts, so error reports never record the sign-in secret in the URL.
 stripOAuthCallbackCredentials(
   Platform.OS === "web" && typeof window !== "undefined" ? window : undefined,
 );
 
 // Before anything renders, so errors during startup are captured too (ADR 033).
-initObservability({ ...Config.sentry, platform: Platform.OS });
+initObservability(Config.sentry);
 
 SplashScreen.preventAutoHideAsync().catch((e: unknown) => {
   console.error("Failed to prevent splash screen auto hide", e);
@@ -131,6 +132,7 @@ function RootLayout() {
           options={{ title: t("navigation.myProfile") }}
         />
       </Stack>
+      <LegalAcceptanceGate />
     </Surface>
   );
 }

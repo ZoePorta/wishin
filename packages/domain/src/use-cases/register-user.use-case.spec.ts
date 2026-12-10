@@ -52,7 +52,7 @@ describe("RegisterUserUseCase", () => {
     });
     vi.mocked(profileRepo.save).mockResolvedValue(undefined);
 
-    await useCase.execute(validRegistrationInput);
+    await expect(useCase.execute(validRegistrationInput)).resolves.toBe(userId);
 
     expect(authRepo.register).toHaveBeenCalledWith(
       validRegistrationInput.email,

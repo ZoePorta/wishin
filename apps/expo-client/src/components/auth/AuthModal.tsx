@@ -36,6 +36,11 @@ import {
   clearPendingPurchase,
   getSessionStorage,
 } from "../../utils/pending-purchase";
+import {
+  bindPendingLegalAcceptance,
+  clearPendingLegalAcceptance,
+  getPendingLegalAcceptanceStorage,
+} from "../../features/legal/pending-legal-acceptance";
 
 /**
  * Props for the authentication modal.
@@ -180,10 +185,25 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       setRegisterError(null);
       clearPendingPurchase(getSessionStorage());
       try {
-        await registerUseCase.execute({ email, password, username });
+        const memberId = await registerUseCase.execute({
+          email,
+          password,
+          username,
+        });
+        // Before the session refresh, so the legal gate finds it bound (ADR 037). A sign-up
+        // the modal has left must not touch the acceptance of a newer attempt.
+        if (isCurrent()) {
+          bindPendingLegalAcceptance(
+            getPendingLegalAcceptanceStorage(),
+            memberId,
+          );
+        }
         await finishSignIn(isCurrent);
       } catch (error: unknown) {
         console.error("Registration failed:", error);
+        if (isCurrent()) {
+          clearPendingLegalAcceptance(getPendingLegalAcceptanceStorage());
+        }
         if (!isExpectedAuthError(error)) {
           reportError(error, undefined, { flow: "register" });
         }
@@ -225,16 +245,35 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     const result = await WebBrowser.openAuthSessionAsync(url, redirectUri);
 
     if (result.type !== "success") {
-      // User cancelled or the browser session failed
+      // User cancelled or the browser session failed: the sign-up never happened (ADR 037).
+      if (isCurrent()) {
+        clearPendingLegalAcceptance(getPendingLegalAcceptanceStorage());
+      }
       return;
     }
 
-    const authResult = await authRepo.completeGoogleOAuth(result.url);
-    await ensureProfileUseCase.execute(
-      authResult.userId,
-      authResult.name,
-      authResult.isNewUser,
-    );
+    try {
+      const authResult = await authRepo.completeGoogleOAuth(result.url);
+      // Bound before the session refresh, so the legal gate finds it (ADR 037). A sign-in the
+      // modal has left must not touch the acceptance of a newer attempt.
+      if (isCurrent()) {
+        bindPendingLegalAcceptance(
+          getPendingLegalAcceptanceStorage(),
+          authResult.userId,
+        );
+      }
+      await ensureProfileUseCase.execute(
+        authResult.userId,
+        authResult.name,
+        authResult.isNewUser,
+      );
+    } catch (error) {
+      // A failed sign-up must not leave its acceptance behind.
+      if (isCurrent()) {
+        clearPendingLegalAcceptance(getPendingLegalAcceptanceStorage());
+      }
+      throw error;
+    }
     await finishSignIn(isCurrent);
   }, [
     authRepo,

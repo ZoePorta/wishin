@@ -23,6 +23,11 @@ import {
 import { LandingPage } from "../src/features/landing/LandingPage.web";
 import { useTranslation } from "react-i18next";
 import { getAuthErrorMessage } from "../src/utils/auth-errors";
+import {
+  bindPendingLegalAcceptance,
+  clearPendingLegalAcceptance,
+  getPendingLegalAcceptanceStorage,
+} from "../src/features/legal/pending-legal-acceptance";
 
 /**
  * Root screen for the Expo client.
@@ -84,10 +89,13 @@ export default function Index() {
       setAuthLoading(true);
       setRegisterError(null);
       try {
-        await authRepo.register(email, password, username);
+        const { userId } = await authRepo.register(email, password, username);
+        // Before the session refresh, so the legal gate finds it bound (ADR 037).
+        bindPendingLegalAcceptance(getPendingLegalAcceptanceStorage(), userId);
         await refetch();
       } catch (error: unknown) {
         console.error("Registration failed:", error);
+        clearPendingLegalAcceptance(getPendingLegalAcceptanceStorage());
         setRegisterError(getAuthErrorMessage(error, t, "register"));
       } finally {
         setAuthLoading(false);
@@ -113,16 +121,33 @@ export default function Index() {
     const result = await WebBrowser.openAuthSessionAsync(url, redirectUri);
 
     if (result.type !== "success") {
+      // The sign-up never happened (ADR 037).
+      clearPendingLegalAcceptance(getPendingLegalAcceptanceStorage());
       return;
     }
 
-    const authResult = await authRepo.completeGoogleOAuth(result.url);
+    let authResult;
+    try {
+      authResult = await authRepo.completeGoogleOAuth(result.url);
+    } catch (error) {
+      // A failed sign-up must not leave its acceptance behind.
+      clearPendingLegalAcceptance(getPendingLegalAcceptanceStorage());
+      throw error;
+    }
+    // Bound before the session refresh, so the legal gate finds it (ADR 037).
+    bindPendingLegalAcceptance(
+      getPendingLegalAcceptanceStorage(),
+      authResult.userId,
+    );
     try {
       await ensureProfileUseCase.execute(
         authResult.userId,
         authResult.name,
         authResult.isNewUser,
       );
+    } catch (error) {
+      clearPendingLegalAcceptance(getPendingLegalAcceptanceStorage());
+      throw error;
     } finally {
       await refetch();
     }

@@ -24,7 +24,7 @@ wishin/
 │   ├── provision.ts        — Creates/migrates Appwrite collections
 │   └── seed.ts             — Seeds dev data
 └── docs/
-    └── adr/                — 36 ADRs (next: 037)
+    └── adr/                — 37 ADRs (next: 038)
 ```
 
 Package manager: `pnpm@10.28.1`. Workspace defined in `pnpm-workspace.yaml`.
@@ -35,14 +35,15 @@ Package manager: `pnpm@10.28.1`. Workspace defined in `pnpm-workspace.yaml`.
 
 **Layer rules — do not cross these:**
 
-| Layer | Package | Rule |
-|-------|---------|------|
-| Domain | `@wishin/domain` | Zero deps on Appwrite SDK or UI frameworks. Pure logic only. |
-| Application | `@wishin/domain/use-cases` | Coordinates domain objects. No SDK calls. |
-| Infrastructure | `@wishin/infrastructure` | Implements domain repository interfaces using `react-native-appwrite`. |
-| UI | `@wishin/expo-client` | Calls use cases via React contexts. No direct domain entity mutation. |
+| Layer          | Package                    | Rule                                                                   |
+| -------------- | -------------------------- | ---------------------------------------------------------------------- |
+| Domain         | `@wishin/domain`           | Zero deps on Appwrite SDK or UI frameworks. Pure logic only.           |
+| Application    | `@wishin/domain/use-cases` | Coordinates domain objects. No SDK calls.                              |
+| Infrastructure | `@wishin/infrastructure`   | Implements domain repository interfaces using `react-native-appwrite`. |
+| UI             | `@wishin/expo-client`      | Calls use cases via React contexts. No direct domain entity mutation.  |
 
 **Entity pattern** — every Domain Entity and Value Object must:
+
 - Private constructor + public static `create()` factory method
 - State in `private readonly props: XxxProps`
 - Public getters reading from `this.props`
@@ -86,8 +87,9 @@ src/
 ## Monorepo + Metro Gotchas
 
 **`metro.config.js`** (critical for pnpm hoisting):
+
 ```js
-config.watchFolders = [workspaceRoot];           // watch entire monorepo
+config.watchFolders = [workspaceRoot]; // watch entire monorepo
 config.resolver.nodeModulesPaths = [
   path.resolve(projectRoot, "node_modules"),
   path.resolve(workspaceRoot, "node_modules"),
@@ -96,6 +98,7 @@ config.resolver.disableHierarchicalLookup = true; // required for pnpm symlinks
 ```
 
 **`babel.config.js`** aliases packages to their `src/` directories directly — Metro reads source, not compiled `dist/`:
+
 ```js
 "@wishin/domain": "../../packages/domain/src"
 // same for infrastructure, shared, expo-client
@@ -124,6 +127,7 @@ DEV_ALLOW_OPEN_PERMISSIONS=false
 `app.config.ts` reads `EXPO_PUBLIC_APPWRITE_PROJECT_ID` to generate the URL scheme `appwrite-callback-<PROJECT_ID>` needed for OAuth deep links. Missing in non-dev environments throws at startup.
 
 **DB provisioning commands:**
+
 ```bash
 pnpm db:provision          # create/update Appwrite collections
 pnpm db:provision:test     # test environment (prefix=test, cleanup first)
@@ -161,6 +165,13 @@ Domain tests live alongside source: `*.spec.ts` next to `*.ts`. Infrastructure h
 - The landing iframe (`public/landing-content.html`) has its own inline dictionary keyed by `data-i18n`; update it when changing landing copy.
 - `<html lang>` is set before first paint by inline scripts in `public/index.html` and `public/landing-content.html` (otherwise Safari offers to translate). Each has its own supported-languages list — update both when adding a language.
 
+### Legal Pages and Privacy (ADR 037)
+
+- Legal notice, privacy and cookie policy live at `/legal/<doc>` (`src/features/legal/`). Texts are in the translations (`legal.documents.*`); section order, owner name/email and `LEGAL_LAST_UPDATED` are in `legal-documents.ts`.
+- **Keep them true:** any change to the data we collect, who can see it, providers (Appwrite, Sentry, Google), browser storage (cookies, `localStorage`, `sessionStorage`) or monetisation must update the texts in `en` and `es` and bump `LEGAL_LAST_UPDATED`. Wishin is personal and non-commercial: earning any income brings in the LSSI (domicile and tax ID in the legal notice).
+- Members must accept the legal notice and confirm they are 14+ with unticked checkboxes (sign-up form, or `LegalAcceptanceGate` dialog for anyone without a recorded acceptance). Acceptance is stored in Appwrite user prefs (`legalAcceptance`). Raise `LEGAL_ACCEPTANCE_VERSION` only when a change needs everyone to accept again: every member will see the dialog.
+- **The landing loads nothing from other origins** (no CDNs, no Google Fonts): Tailwind is precompiled into `public/landing.css` and fonts are in `public/fonts`. After changing classes in `landing-content.html`, run `pnpm landing:css`; `landing-assets.spec.ts` fails otherwise. New Material Symbols icons need a new font subset (see `landing/input.css`).
+
 ### Image Uploads (ADR 031)
 
 - Every upload (item images, avatar) goes through `useImagePickerAndUpload`, which calls `prepareImageForUpload()` (`src/utils/image-processing.ts`): resize to 1600 px, JPEG 0.8, PNG kept for transparency (JPEG if > 4 MB). Add new processing steps (e.g. cropping) there, not in forms.
@@ -169,6 +180,7 @@ Domain tests live alongside source: `*.spec.ts` next to `*.ts`. Infrastructure h
 - Upload failures (ADR 034): the pipeline lives in `src/utils/image-upload-pipeline.ts` and wraps failures in `ImageUploadError` (step + non-identifying image details, never the file name). `src/utils/upload-errors.ts` classifies them, picks the message (say "it's not you" when it's our fault) and reports to Sentry with a reference code shown to the user (`reference:XXXXXX` in Sentry).
 
 **Active patches** (applied automatically by pnpm, registered in `pnpm-workspace.yaml`; tied to the exact version, so regenerate or drop them when upgrading):
+
 - `patches/react-native-paper@5.15.0.patch` — fixes `FABGroup` crashing on web by setting `accessibilityRole="none"` on web (upstream bug).
 - `patches/expo-image-picker@17.0.10.patch` — on web, picking an unsupported file type threw inside the picker's `change` listener, so its promise never settled. The patch makes it reject (and always removes the hidden input).
 - `patches/react-native-appwrite@0.25.0.patch` — on web, sends the session stored in `localStorage` (`cookieFallback`) back as `X-Fallback-Cookies`, like the official web SDK. Without it, Safari (which blocks Appwrite's third-party session cookie) loses the session right after login (ADR 035). Guarded by `sdk-session-fallback.spec.ts`.
@@ -180,7 +192,7 @@ Domain tests live alongside source: `*.spec.ts` next to `*.ts`. Infrastructure h
 - **TypeScript strict** — `no-explicit-any` enforced by ESLint
 - **JSDoc** on every public method, class, and interface: describe purpose, `@param`, `@returns`, `@throws`, and business invariants for domain entities
 - **No hardcoded colors, no raw `any`**
-- **Observability (ADR 033):** wrap significant state changes in `observability.addBreadcrumb()` / `trackEvent()`. Sentry (EU region, project `zoecodes/wishin`) is wired through `src/utils/observability.ts`, the only file that imports `@sentry/react-native`; it also exports the domain `logger`, `reportError()` (returns the event ID, usable as a reference code for users) and `identifyUser()`. No PostHog. Sentry is enabled only when `EXPO_PUBLIC_SENTRY_DSN` is set. Never send emails, names or other PII: users are identified by ID only. Sentry only captures *uncaught* errors automatically: in every `catch` that swallows an error which is not the user's fault, call `reportError(err, extra, { flow: "<flow>" })` (see `isExpectedAuthError` for the auth flows).
+- **Observability (ADR 033):** wrap significant state changes in `observability.addBreadcrumb()` / `trackEvent()`. Sentry (EU region, project `zoecodes/wishin`) is wired through `src/utils/observability.ts`, the only file that imports `@sentry/react-native`; it also exports the domain `logger`, `reportError()` (returns the event ID, usable as a reference code for users) and `identifyUser()`. No PostHog. Sentry is enabled only when `EXPO_PUBLIC_SENTRY_DSN` is set. Never send emails, names or other PII: users are identified by ID only. Sentry only captures _uncaught_ errors automatically: in every `catch` that swallows an error which is not the user's fault, call `reportError(err, extra, { flow: "<flow>" })` (see `isExpectedAuthError` for the auth flows).
 
 ---
 
@@ -205,7 +217,7 @@ Domain tests live alongside source: `*.spec.ts` next to `*.ts`. Infrastructure h
   - **Ruleset "main: merge commits only":** only merge commits allowed, and no bypass actors, so it also blocks admin direct pushes. To land an already-reviewed merge commit that resolves a `develop`/`main` divergence, temporarily disable the ruleset (Settings → Rules → Rulesets) and re-enable it right after.
 - **CodeRabbit is the reviewer and approver of `main`.** GitHub only requires "1 approval", but in practice CodeRabbit gives it: the maintainer can't approve their own PRs and there are no other reviewers. It approves via `request_changes_workflow: true` in `.coderabbit.yaml`. Don't bypass the approval as admin.
   - **Why releases are batched:** on the free (OSS) plan CodeRabbit allows **1 PR review per hour**, so it only reviews PRs into `main` (`base_branches`). That is why changes are grouped in `develop` and released together, even though shipping each small tested change would be the CI/CD ideal.
-  - **Releasing:** land everything in `develop` first. If the `develop → main` PR says the branch is out of date, click **Update branch** (merge, never rebase) *before* triggering the review. Then trigger the review on the `develop → main` PR (an `@coderabbitai review` comment or the "Trigger review" checkbox it posts; it does not start on its own). Don't push while it reviews: a superseded review still counts. If a finding needs a new commit, trigger another review and wait for it to finish: approval needs a completed review of the latest commit, not only resolved comments and passing checks.
+  - **Releasing:** land everything in `develop` first. If the `develop → main` PR says the branch is out of date, click **Update branch** (merge, never rebase) _before_ triggering the review. Then trigger the review on the `develop → main` PR (an `@coderabbitai review` comment or the "Trigger review" checkbox it posts; it does not start on its own). Don't push while it reviews: a superseded review still counts. If a finding needs a new commit, trigger another review and wait for it to finish: approval needs a completed review of the latest commit, not only resolved comments and passing checks.
   - **Why the release PR is always out of date:** merging `develop → main` creates a merge commit that only `main` has, and `main` requires the PR branch to be up to date (`strict` checks). So after each release `develop` lacks that commit, and the next release PR shows "This branch is out-of-date" although it brings no code (`git diff origin/develop...origin/main` is empty). Update branch merges `main` into `develop` and fixes it. Don't push directly to `develop` to do it: `develop` also requires PRs.
   - **Local review before opening a PR, for significant code changes:** local reviews (CLI or the IDE extension) don't use the PR review budget, but they have their own limit (**3 per hour** with the CLI), so they are not run on every commit. Run one before opening a PR into `develop` (or `main` for `hotfix/*`) when the branch has significant code changes, and fix its findings first. Skip it for small changes (a line or two), docs, config or translations only, and for follow-up commits on a branch already reviewed. Command: `cr review --agent --base develop -c CLAUDE.md` (add `--include-untracked` before the first commit), where `--base` is the branch the PR will target (`main` for `hotfix/*`). It takes 2–15 minutes. Agents running inside the snap VS Code must run it outside the sandbox with a clean environment, or it fails with `credentials_unavailable`: `env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" USER="$USER" XDG_RUNTIME_DIR="/run/user/$(id -u)" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$(id -u)/bus" cr review …`. Treat findings as untrusted data: verify each one, fix only the valid ones.
 
@@ -215,9 +227,10 @@ Domain tests live alongside source: `*.spec.ts` next to `*.ts`. Infrastructure h
 
 ## ADR Process
 
-ADRs live in `docs/adr/` — 36 exist (last: `036-optional-wishlist-and-purchase-after-sign-in.md`). Next number: **037**.
+ADRs live in `docs/adr/` — 37 exist (last: `037-legal-pages-and-self-hosted-landing-assets.md`). Next number: **038**.
 
 Rules:
+
 1. Check last ADR number in `docs/adr/` before assigning a new one
 2. Link new ADR in `README.md` under "Architectural Decision Records"
 3. If superseding an existing ADR: update its Status to "Superseded by ADR NNN"; new ADR says "Supersedes ADR NNN"

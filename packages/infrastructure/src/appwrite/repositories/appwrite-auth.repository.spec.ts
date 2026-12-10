@@ -8,7 +8,11 @@ import {
   type Mock,
 } from "vitest";
 import { AppwriteAuthRepository } from "./appwrite-auth.repository";
-import { OAuthCallbackError, type Logger } from "@wishin/domain";
+import {
+  OAuthCallbackError,
+  InvalidOperationError,
+  type Logger,
+} from "@wishin/domain";
 import {
   Client,
   OAuthProvider,
@@ -28,6 +32,7 @@ const {
   mockUpdateEmail,
   mockUpdateName,
   mockGetRow,
+  mockUpdatePrefs,
 } = vi.hoisted(() => ({
   mockCreate: vi.fn(),
   mockCreateEmailPasswordSession: vi.fn(),
@@ -39,6 +44,7 @@ const {
   mockUpdateEmail: vi.fn(),
   mockUpdateName: vi.fn(),
   mockGetRow: vi.fn(),
+  mockUpdatePrefs: vi.fn(),
 }));
 
 // 2. Mock Appwrite SDK
@@ -58,6 +64,7 @@ vi.mock("react-native-appwrite", () => {
       createAnonymousSession = mockCreateAnonymousSession;
       updateEmail = mockUpdateEmail;
       updateName = mockUpdateName;
+      updatePrefs = mockUpdatePrefs;
     },
     AppwriteException: class extends Error {
       constructor(
@@ -141,6 +148,25 @@ describe("AppwriteAuthRepository", () => {
       expect(mockCreateSession).toHaveBeenCalledWith({
         userId: "user-123",
         secret: "secret-456",
+      });
+    });
+
+    it("should fail if another account is signed in by the time the session is read (e.g. from another tab)", async () => {
+      const callbackUrl = `exp://localhost:8081?userId=user-123&secret=secret-456`;
+      mockCreateSession.mockResolvedValue({
+        $id: "session-123",
+        userId: "user-123",
+      } as Models.Session);
+      mockGet.mockResolvedValue({
+        $id: "user-999",
+        email: "other@example.com",
+      } as Models.User<Models.Preferences>);
+
+      const promise = repository.completeGoogleOAuth(callbackUrl);
+
+      await expect(promise).rejects.toBeInstanceOf(OAuthCallbackError);
+      await expect(promise).rejects.toMatchObject({
+        reason: "invalid_callback",
       });
     });
 
@@ -445,6 +471,129 @@ describe("AppwriteAuthRepository", () => {
       mockGet.mockRejectedValue(new AppwriteException("Unauthorized", 401));
       const type = await repository.getSessionType();
       expect(type).toBeNull();
+    });
+  });
+  describe("legal acceptance (ADR 037)", () => {
+    const acceptance = {
+      version: "2026-12-10",
+      acceptedAt: "2026-12-10T11:22:33.000Z",
+    };
+
+    it("should find nothing without a session", async () => {
+      mockGet.mockRejectedValue(new AppwriteException("No session", 401));
+
+      await expect(repository.findForCurrentUser()).resolves.toBeNull();
+    });
+
+    it("should find nothing when the member never accepted", async () => {
+      mockGet.mockResolvedValue({ $id: "user-1", email: "a@b.c", prefs: {} });
+
+      await expect(repository.findForCurrentUser()).resolves.toBeNull();
+    });
+
+    it("should ignore a malformed record", async () => {
+      mockGet.mockResolvedValue({
+        $id: "user-1",
+        email: "a@b.c",
+        prefs: { legalAcceptance: { version: 7, acceptedAt: "not a date" } },
+      });
+
+      await expect(repository.findForCurrentUser()).resolves.toBeNull();
+    });
+
+    it("should read the record from the account preferences", async () => {
+      mockGet.mockResolvedValue({
+        $id: "user-1",
+        email: "a@b.c",
+        prefs: { legalAcceptance: acceptance },
+      });
+
+      await expect(repository.findForCurrentUser()).resolves.toEqual({
+        version: "2026-12-10",
+        acceptedAt: new Date(acceptance.acceptedAt),
+      });
+    });
+
+    it("should save the record keeping the other preferences", async () => {
+      mockGet.mockResolvedValue({
+        $id: "user-1",
+        email: "a@b.c",
+        prefs: { other: "kept" },
+      });
+      mockUpdatePrefs.mockResolvedValue({});
+
+      await repository.saveForMember("user-1", {
+        version: "2026-12-10",
+        acceptedAt: new Date(acceptance.acceptedAt),
+      });
+
+      expect(mockUpdatePrefs).toHaveBeenCalledWith({
+        prefs: { other: "kept", legalAcceptance: acceptance },
+      });
+    });
+
+    it("should read the saved record afterwards instead of a stale session", async () => {
+      mockGet
+        .mockResolvedValueOnce({ $id: "user-1", email: "a@b.c", prefs: {} })
+        .mockResolvedValueOnce({
+          $id: "user-1",
+          email: "a@b.c",
+          prefs: { legalAcceptance: acceptance },
+        });
+      mockUpdatePrefs.mockResolvedValue({});
+
+      await repository.saveForMember("user-1", {
+        version: "2026-12-10",
+        acceptedAt: new Date(acceptance.acceptedAt),
+      });
+
+      await expect(repository.findForCurrentUser()).resolves.not.toBeNull();
+    });
+
+    it("should refuse to save without a session", async () => {
+      mockGet.mockRejectedValue(new AppwriteException("No session", 401));
+
+      await expect(
+        repository.saveForMember("user-1", {
+          version: "2026-12-10",
+          acceptedAt: new Date(),
+        }),
+      ).rejects.toBeInstanceOf(InvalidOperationError);
+      expect(mockUpdatePrefs).not.toHaveBeenCalled();
+    });
+
+    it("should refuse to save when another member is signed in (e.g. from another tab)", async () => {
+      mockGet.mockResolvedValue({ $id: "user-2", email: "b@b.c", prefs: {} });
+
+      await expect(
+        repository.saveForMember("user-1", {
+          version: "2026-12-10",
+          acceptedAt: new Date(),
+        }),
+      ).rejects.toBeInstanceOf(InvalidOperationError);
+      expect(mockUpdatePrefs).not.toHaveBeenCalled();
+    });
+
+    it("should read the signed-in member again before saving, not a cached one", async () => {
+      mockGet.mockResolvedValueOnce({
+        $id: "user-1",
+        email: "a@b.c",
+        prefs: {},
+      });
+      await repository.getCurrentUserId();
+      mockGet.mockResolvedValueOnce({
+        $id: "user-2",
+        email: "b@b.c",
+        prefs: {},
+      });
+
+      await expect(
+        repository.saveForMember("user-1", {
+          version: "2026-12-10",
+          acceptedAt: new Date(),
+        }),
+      ).rejects.toBeInstanceOf(InvalidOperationError);
+      expect(mockUpdatePrefs).not.toHaveBeenCalled();
     });
   });
 });
