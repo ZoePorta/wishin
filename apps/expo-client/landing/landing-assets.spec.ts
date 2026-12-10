@@ -18,7 +18,10 @@ const isExternal = (url: string) => /^(?:https?:)?\/\//i.test(url.trim());
  * @returns The URLs found.
  */
 const cssUrls = (css: string) => [
-  ...[...css.matchAll(/url\(\s*(["']?)([^"')]+)\1\s*\)/gi)].map((m) => m[2]),
+  // Quoted values may contain parentheses: `url("a(1).png")`.
+  ...[
+    ...css.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^"')\s]+))\s*\)/gi),
+  ].map((m) => m.slice(1, 4).join("")),
   ...[...css.matchAll(/@import\s+(["'])([^"']+)\1/gi)].map((m) => m[2]),
 ];
 
@@ -33,7 +36,8 @@ const htmlUrls = (markup: string) => [
   // Each tag first, then every resource attribute in it, whatever their order.
   ...[
     ...markup.matchAll(
-      /<(?:script|link|img|iframe|source|video|audio|object|embed)\b[^>]*>/gi,
+      // A `>` inside a quoted attribute value does not end the tag.
+      /<(?:script|link|img|iframe|source|video|audio|object|embed)\b(?:"[^"]*"|'[^']*'|[^"'>])*>/gi,
     ),
   ]
     .flatMap(([tag]) => [
@@ -63,14 +67,14 @@ describe("landing assets (ADR 037)", () => {
   it("should detect external URLs however they are quoted", () => {
     expect(
       cssUrls(
-        "a{background:url(https://x.test/a.png)} @import 'https://x.test/b.css'; b{src:url('//x.test/f.woff2')}",
+        "a{background:url(https://x.test/a.png)} @import 'https://x.test/b.css'; b{src:url('//x.test/f.woff2')} c{background:url(\"https://x.test/a(1).png\")}",
       ).filter(isExternal),
-    ).toHaveLength(3);
+    ).toHaveLength(4);
     expect(
       htmlUrls(
-        `<img src="/local.png" srcset="https://x.test/e.png 1x"><img srcset="/local.png 1x, https://x.test/d.png 2x"><script src='https://x.test/a.js'></script><img alt="" src=//x.test/b.png><link rel="stylesheet" href="https://x.test/c.css">`,
+        `<script src="https://x.test/q.js?q=>"></script><img alt="a > b" src="https://x.test/g.png"><img src="/local.png" srcset="https://x.test/e.png 1x"><img srcset="/local.png 1x, https://x.test/d.png 2x"><script src='https://x.test/a.js'></script><img alt="" src=//x.test/b.png><link rel="stylesheet" href="https://x.test/c.css">`,
       ).filter(isExternal),
-    ).toHaveLength(5);
+    ).toHaveLength(7);
   });
 
   it("should self-host every file its stylesheet declares", () => {
