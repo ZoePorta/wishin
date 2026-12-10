@@ -350,6 +350,12 @@ export const en = {
     },
     otherDocuments: "Other legal documents",
     contact: "Contact",
+    contactFailed: {
+      title: "Couldn't open your email app",
+      message: "Write to {{email}}.",
+      copy: "Copy address",
+      close: "Close",
+    },
     notFound: {
       title: "Page not found",
       message: "This legal document doesn't exist.",
@@ -490,17 +496,17 @@ No system is completely secure. If a security breach put your data at risk, we w
             body: `Wishin only uses the technical storage it needs to work. It uses no cookies for analytics or advertising, and doesn't track you across other websites:
 - Session (a cookie from our sign-in provider and the "cookieFallback" entry in local storage): keeps you signed in. It lasts until you log out or the session expires.
 - Pending purchase ("wishin.pendingPurchase" in session storage): remembers the gift you were buying while you sign in, so you don't have to start again. It's deleted when you close the tab.
-- Acceptance pending at sign-up ("wishin.pendingLegalAcceptance" in session storage): remembers that you ticked the boxes in the sign-up form until your account exists, so you aren't asked twice. It stops being valid after 15 minutes, and is deleted once used or when you close the tab.
+- Acceptance pending at sign-up ("wishin.pendingLegalAcceptance" in session storage): remembers that you ticked the boxes in the sign-up form until your account exists, so you aren't asked twice. It stops being valid after 15 minutes, and is deleted once used, if the sign-up fails or when you close the tab.
 
 The mobile app keeps your session on your device.`,
           },
           thirdParties: {
             title: "Third-party services",
-            body: "Wishin serves its own fonts and styles, so visiting it doesn't connect you to other services. If you sign in with Google, you do it on Google's page, which uses its own cookies under Google's policies.",
+            body: "Wishin serves its own fonts and styles instead of loading them from other sites. To work, it only connects to the providers listed in the privacy policy. If you sign in with Google, you do it on Google's page, which uses its own cookies under Google's policies.",
           },
           manage: {
             title: "How to delete them",
-            body: "You can delete this information at any time by logging out or from your browser settings. If you do, you'll be logged out of Wishin.",
+            body: "Logging out ends your session and removes it from your browser. The rest is deleted when you close the tab. You can also delete all of it at any time from your browser settings; if you do, you'll be logged out of Wishin.",
           },
         },
       },

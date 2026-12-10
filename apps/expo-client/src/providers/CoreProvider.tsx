@@ -32,6 +32,10 @@ import {
   discardPendingPurchaseOnPageRestore,
   getSessionStorage,
 } from "../utils/pending-purchase";
+import {
+  clearPendingLegalAcceptance,
+  getPendingLegalAcceptanceStorage,
+} from "../features/legal/pending-legal-acceptance";
 import { isExpectedAuthError } from "../utils/auth-errors";
 
 /**
@@ -191,8 +195,10 @@ export const CoreProvider: React.FC<CoreProviderProps> = ({
           const secret = params.get("secret");
 
           if (params.get("oauth_error")) {
-            // Sign-in failed: don't complete a purchase on some later, unrelated sign-in.
+            // Sign-in failed: don't complete a purchase, nor record a sign-up acceptance
+            // (ADR 037), on some later, unrelated sign-in.
             clearPendingPurchase(getSessionStorage());
+            clearPendingLegalAcceptance(getPendingLegalAcceptanceStorage());
             window.history.replaceState(
               { path: window.location.pathname },
               "",
@@ -236,6 +242,7 @@ export const CoreProvider: React.FC<CoreProviderProps> = ({
             } catch (authError) {
               console.error("Failed to complete Web OAuth flow", authError);
               clearPendingPurchase(getSessionStorage());
+              clearPendingLegalAcceptance(getPendingLegalAcceptanceStorage());
               // Includes a session created without a profile (IncompleteRegistrationError).
               if (!isExpectedAuthError(authError)) {
                 reportError(authError, undefined, { flow: "oauth_callback" });

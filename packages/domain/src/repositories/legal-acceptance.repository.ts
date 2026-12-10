@@ -23,11 +23,26 @@ export interface LegalAcceptanceRepository {
   findForCurrentUser(): Promise<LegalAcceptanceRecord | null>;
 
   /**
-   * Saves the current member's acceptance, replacing any previous one.
+   * Reads when a member's account was created, to tell a sign-up from a sign-in into an
+   * existing account.
    *
+   * @param memberId - The member to look up.
+   * @returns A Promise resolving to the creation date, or `null` if that member is not the one
+   * signed in.
+   * @throws {Error} If the account cannot be read (e.g. network error).
+   */
+  findRegisteredAt(memberId: string): Promise<Date | null>;
+
+  /**
+   * Saves a member's acceptance, replacing any previous one. Writes only if that member is the
+   * one signed in: a session switched meanwhile (e.g. from another tab) must never receive an
+   * acceptance its member didn't give.
+   *
+   * @param memberId - The member who accepted.
    * @param record - The acceptance to save.
    * @returns A Promise that resolves once it is saved.
-   * @throws {Error} If no member is signed in or the record cannot be saved.
+   * @throws {InvalidOperationError} If no member, or another member, is signed in.
+   * @throws {Error} If the record cannot be saved.
    */
-  saveForCurrentUser(record: LegalAcceptanceRecord): Promise<void>;
+  saveForMember(memberId: string, record: LegalAcceptanceRecord): Promise<void>;
 }

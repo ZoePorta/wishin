@@ -1,8 +1,15 @@
 import React, { useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { Checkbox, HelperText, Text, useTheme } from "react-native-paper";
+import {
+  Checkbox,
+  HelperText,
+  Text,
+  TouchableRipple,
+  useTheme,
+} from "react-native-paper";
 import { Trans, useTranslation } from "react-i18next";
 import { MotiView } from "moti";
+import { commonStyles } from "../../theme/common-styles";
 import { openLegalDocument } from "./open-legal-document";
 import type { LegalDocument } from "./legal-documents";
 
@@ -146,7 +153,8 @@ interface ConsentCheckboxProps {
 
 /**
  * Unticked-by-default checkbox with a label that may contain links: pressing a link opens it,
- * pressing the rest of the label toggles the box.
+ * pressing the rest of the label toggles the box. The box sits in a 44×44 touch target (Paper
+ * draws it at 36×36) that toggles it once.
  *
  * @param props - The component props.
  * @returns {JSX.Element} The checkbox row.
@@ -161,12 +169,26 @@ const ConsentCheckbox: React.FC<ConsentCheckboxProps> = ({
   const theme = useTheme();
   return (
     <View style={styles.row}>
-      <Checkbox.Android
-        status={checked ? "checked" : "unchecked"}
+      <TouchableRipple
         onPress={onToggle}
+        borderless
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked }}
         accessibilityLabel={accessibilityLabel}
-        uncheckedColor={invalid ? theme.colors.error : undefined}
-      />
+        style={[commonStyles.minimumTouchTarget, styles.box]}
+      >
+        {/* Drawn only: the ripple above handles the press and accessibility. */}
+        <View
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          <Checkbox.Android
+            status={checked ? "checked" : "unchecked"}
+            uncheckedColor={invalid ? theme.colors.error : undefined}
+          />
+        </View>
+      </TouchableRipple>
       <Text
         variant="bodySmall"
         onPress={onToggle}
@@ -214,6 +236,11 @@ const styles = StyleSheet.create({
   container: {
     width: "100%",
     marginBottom: 16,
+  },
+  box: {
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 22,
   },
   row: {
     flexDirection: "row",

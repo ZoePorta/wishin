@@ -68,14 +68,21 @@ export class AcceptLegalTermsUseCase {
   /**
    * Executes the use case.
    *
-   * @param input - `version`: the version of the texts the member accepted (`YYYY-MM-DD`).
+   * @param input - `memberId`: the member who accepted (the one shown the texts); `version`:
+   * the version of the texts they accepted (`YYYY-MM-DD`).
    * @returns A Promise that resolves once the acceptance is saved.
-   * @throws {InvalidAttributeError} If `version` is malformed.
-   * @throws {Error} If no member is signed in or the acceptance cannot be saved.
+   * @throws {InvalidAttributeError} If `memberId` is empty or `version` is malformed.
+   * @throws {InvalidOperationError} If that member is no longer the one signed in.
+   * @throws {Error} If the acceptance cannot be saved.
    */
-  async execute(input: { version: string }): Promise<void> {
+  async execute(input: { memberId: string; version: string }): Promise<void> {
+    if (!input.memberId) {
+      throw new InvalidAttributeError(
+        "A member is required to accept the legal terms",
+      );
+    }
     assertValidVersion(input.version);
-    await this.repository.saveForCurrentUser({
+    await this.repository.saveForMember(input.memberId, {
       version: input.version,
       acceptedAt: this.now(),
     });

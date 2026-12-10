@@ -366,6 +366,12 @@ export const es: TranslationResource = {
     },
     otherDocuments: "Otros documentos legales",
     contact: "Contacto",
+    contactFailed: {
+      title: "No se pudo abrir tu app de correo",
+      message: "Escribe a {{email}}.",
+      copy: "Copiar dirección",
+      close: "Cerrar",
+    },
     notFound: {
       title: "Página no encontrada",
       message: "Este documento legal no existe.",
@@ -506,17 +512,17 @@ Ningún sistema es completamente seguro. Si una brecha de seguridad pusiera en r
             body: `Wishin solo usa el almacenamiento técnico que necesita para funcionar. No usa cookies de analítica ni de publicidad, y no te sigue por otras webs:
 - Sesión (una cookie de nuestro proveedor de inicio de sesión y la entrada "cookieFallback" del almacenamiento local): mantiene tu sesión iniciada. Dura hasta que cierras sesión o la sesión caduca.
 - Compra pendiente ("wishin.pendingPurchase" en el almacenamiento de sesión): recuerda el regalo que estabas comprando mientras inicias sesión, para que no tengas que empezar de nuevo. Se borra al cerrar la pestaña.
-- Aceptación pendiente del registro ("wishin.pendingLegalAcceptance" en el almacenamiento de sesión): recuerda que marcaste las casillas del registro hasta que tu cuenta existe, para no preguntarte dos veces. Deja de valer a los 15 minutos, y se borra al usarse o al cerrar la pestaña.
+- Aceptación pendiente del registro ("wishin.pendingLegalAcceptance" en el almacenamiento de sesión): recuerda que marcaste las casillas del registro hasta que tu cuenta existe, para no preguntarte dos veces. Deja de valer a los 15 minutos, y se borra al usarse, si el registro falla o al cerrar la pestaña.
 
 La app móvil guarda tu sesión en tu dispositivo.`,
           },
           thirdParties: {
             title: "Servicios de terceros",
-            body: "Wishin sirve sus propias fuentes y estilos, así que visitarlo no te conecta con otros servicios. Si entras con Google, lo haces en la página de Google, que usa sus propias cookies según sus políticas.",
+            body: "Wishin sirve sus propias fuentes y estilos en vez de cargarlos de otros sitios. Para funcionar, solo se conecta con los proveedores que indica la política de privacidad. Si entras con Google, lo haces en la página de Google, que usa sus propias cookies según sus políticas.",
           },
           manage: {
             title: "Cómo borrarlas",
-            body: "Puedes borrar esta información cuando quieras cerrando sesión o desde la configuración de tu navegador. Si lo haces, se cerrará tu sesión en Wishin.",
+            body: "Al cerrar sesión, tu sesión termina y se borra del navegador. El resto se borra al cerrar la pestaña. También puedes borrarlo todo cuando quieras desde la configuración de tu navegador; si lo haces, se cerrará tu sesión en Wishin.",
           },
         },
       },

@@ -13,8 +13,8 @@ import {
 import { commonStyles } from "../../theme/common-styles";
 import { useTranslation } from "react-i18next";
 import {
+  clearPendingLegalAcceptance,
   getPendingLegalAcceptanceStorage,
-  takePendingLegalAcceptance,
 } from "../../features/legal/pending-legal-acceptance";
 
 /**
@@ -22,7 +22,7 @@ import {
  * an account signed into from here (ADR 037).
  */
 const discardSignUpAcceptance = () => {
-  takePendingLegalAcceptance(getPendingLegalAcceptanceStorage());
+  clearPendingLegalAcceptance(getPendingLegalAcceptanceStorage());
 };
 import { useGoogleSignIn } from "../../hooks/useGoogleSignIn";
 

@@ -13,7 +13,8 @@ describe("legal acceptance use cases", () => {
   beforeEach(() => {
     repository = {
       findForCurrentUser: vi.fn(),
-      saveForCurrentUser: vi.fn().mockResolvedValue(undefined),
+      findRegisteredAt: vi.fn().mockResolvedValue(null),
+      saveForMember: vi.fn().mockResolvedValue(undefined),
     };
   });
 
@@ -69,25 +70,34 @@ describe("legal acceptance use cases", () => {
   });
 
   describe("AcceptLegalTermsUseCase", () => {
-    it("should save the version with the time of acceptance", async () => {
+    it("should save the version with the time of acceptance for that member", async () => {
       const now = new Date("2026-12-10T11:22:33Z");
       const useCase = new AcceptLegalTermsUseCase(repository, () => now);
 
-      await useCase.execute({ version: "2026-12-10" });
+      await useCase.execute({ memberId: "user-1", version: "2026-12-10" });
 
-      expect(repository.saveForCurrentUser).toHaveBeenCalledWith({
+      expect(repository.saveForMember).toHaveBeenCalledWith("user-1", {
         version: "2026-12-10",
         acceptedAt: now,
       });
     });
 
+    it("should reject a missing member without saving", async () => {
+      const useCase = new AcceptLegalTermsUseCase(repository);
+
+      await expect(
+        useCase.execute({ memberId: "", version: "2026-12-10" }),
+      ).rejects.toBeInstanceOf(InvalidAttributeError);
+      expect(repository.saveForMember).not.toHaveBeenCalled();
+    });
+
     it("should reject a malformed version without saving", async () => {
       const useCase = new AcceptLegalTermsUseCase(repository);
 
-      await expect(useCase.execute({ version: "" })).rejects.toBeInstanceOf(
-        InvalidAttributeError,
-      );
-      expect(repository.saveForCurrentUser).not.toHaveBeenCalled();
+      await expect(
+        useCase.execute({ memberId: "user-1", version: "" }),
+      ).rejects.toBeInstanceOf(InvalidAttributeError);
+      expect(repository.saveForMember).not.toHaveBeenCalled();
     });
   });
 });
