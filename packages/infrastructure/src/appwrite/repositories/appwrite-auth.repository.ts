@@ -8,7 +8,13 @@ import {
   type Models,
 } from "react-native-appwrite";
 import { OAuthCallbackError } from "@wishin/domain";
-import type { AuthRepository, UserRepository, Logger } from "@wishin/domain";
+import type {
+  AuthRepository,
+  UserRepository,
+  Logger,
+  LegalAcceptanceRepository,
+  LegalAcceptanceRecord,
+} from "@wishin/domain";
 import type {
   AuthenticatedAuthResult,
   AnonymousAuthResult,
@@ -29,11 +35,18 @@ function forgetFallbackSession(): void {
   }
 }
 
+/** Account preference that stores the member's legal acceptance (ADR 037). */
+const LEGAL_ACCEPTANCE_PREF = "legalAcceptance";
+
 /**
- * Appwrite implementation of the AuthRepository and UserRepository.
+ * Appwrite implementation of the AuthRepository, UserRepository and LegalAcceptanceRepository.
  */
 export class AppwriteAuthRepository
-  implements AuthRepository, UserRepository, SessionAwareRepository
+  implements
+    AuthRepository,
+    UserRepository,
+    LegalAcceptanceRepository,
+    SessionAwareRepository
 {
   private readonly account: Account;
   private readonly tablesDb: TablesDB;
@@ -158,6 +171,54 @@ export class AppwriteAuthRepository
       }
       throw error;
     }
+  }
+
+  /**
+   * Reads the member's legal acceptance from the account preferences (ADR 037).
+   *
+   * @returns A Promise resolving to the record, or `null` without a session, without a record
+   * or with a malformed one.
+   * @throws {AppwriteException} For non-401 errors while reading the account.
+   */
+  async findForCurrentUser(): Promise<LegalAcceptanceRecord | null> {
+    const user = await this.resolveSession();
+    const stored: unknown = (
+      user?.prefs as Record<string, unknown> | undefined
+    )?.[LEGAL_ACCEPTANCE_PREF];
+    if (typeof stored !== "object" || stored === null) return null;
+
+    const { version, acceptedAt } = stored as Record<string, unknown>;
+    if (typeof version !== "string" || typeof acceptedAt !== "string") {
+      return null;
+    }
+    const date = new Date(acceptedAt);
+    return Number.isNaN(date.getTime()) ? null : { version, acceptedAt: date };
+  }
+
+  /**
+   * Saves the member's legal acceptance in the account preferences, keeping the other
+   * preferences (Appwrite replaces the whole object) (ADR 037).
+   *
+   * @param record - The acceptance to save.
+   * @returns A Promise that resolves once it is saved.
+   * @throws {Error} If no member is signed in.
+   * @throws {AppwriteException} If Appwrite rejects the update.
+   */
+  async saveForCurrentUser(record: LegalAcceptanceRecord): Promise<void> {
+    const user = await this.resolveSession();
+    if (!user) {
+      throw new Error("Cannot save the legal acceptance without a session");
+    }
+    await this.account.updatePrefs({
+      prefs: {
+        ...user.prefs,
+        [LEGAL_ACCEPTANCE_PREF]: {
+          version: record.version,
+          acceptedAt: record.acceptedAt.toISOString(),
+        },
+      },
+    });
+    this.invalidateSessionCache();
   }
 
   /**

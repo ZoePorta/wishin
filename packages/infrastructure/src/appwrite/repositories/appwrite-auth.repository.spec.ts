@@ -28,6 +28,7 @@ const {
   mockUpdateEmail,
   mockUpdateName,
   mockGetRow,
+  mockUpdatePrefs,
 } = vi.hoisted(() => ({
   mockCreate: vi.fn(),
   mockCreateEmailPasswordSession: vi.fn(),
@@ -39,6 +40,7 @@ const {
   mockUpdateEmail: vi.fn(),
   mockUpdateName: vi.fn(),
   mockGetRow: vi.fn(),
+  mockUpdatePrefs: vi.fn(),
 }));
 
 // 2. Mock Appwrite SDK
@@ -58,6 +60,7 @@ vi.mock("react-native-appwrite", () => {
       createAnonymousSession = mockCreateAnonymousSession;
       updateEmail = mockUpdateEmail;
       updateName = mockUpdateName;
+      updatePrefs = mockUpdatePrefs;
     },
     AppwriteException: class extends Error {
       constructor(
@@ -445,6 +448,95 @@ describe("AppwriteAuthRepository", () => {
       mockGet.mockRejectedValue(new AppwriteException("Unauthorized", 401));
       const type = await repository.getSessionType();
       expect(type).toBeNull();
+    });
+  });
+  describe("legal acceptance (ADR 037)", () => {
+    const acceptance = {
+      version: "2026-12-10",
+      acceptedAt: "2026-12-10T11:22:33.000Z",
+    };
+
+    it("should find nothing without a session", async () => {
+      mockGet.mockRejectedValue(new AppwriteException("No session", 401));
+
+      await expect(repository.findForCurrentUser()).resolves.toBeNull();
+    });
+
+    it("should find nothing when the member never accepted", async () => {
+      mockGet.mockResolvedValue({ $id: "user-1", email: "a@b.c", prefs: {} });
+
+      await expect(repository.findForCurrentUser()).resolves.toBeNull();
+    });
+
+    it("should ignore a malformed record", async () => {
+      mockGet.mockResolvedValue({
+        $id: "user-1",
+        email: "a@b.c",
+        prefs: { legalAcceptance: { version: 7, acceptedAt: "not a date" } },
+      });
+
+      await expect(repository.findForCurrentUser()).resolves.toBeNull();
+    });
+
+    it("should read the record from the account preferences", async () => {
+      mockGet.mockResolvedValue({
+        $id: "user-1",
+        email: "a@b.c",
+        prefs: { legalAcceptance: acceptance },
+      });
+
+      await expect(repository.findForCurrentUser()).resolves.toEqual({
+        version: "2026-12-10",
+        acceptedAt: new Date(acceptance.acceptedAt),
+      });
+    });
+
+    it("should save the record keeping the other preferences", async () => {
+      mockGet.mockResolvedValue({
+        $id: "user-1",
+        email: "a@b.c",
+        prefs: { other: "kept" },
+      });
+      mockUpdatePrefs.mockResolvedValue({});
+
+      await repository.saveForCurrentUser({
+        version: "2026-12-10",
+        acceptedAt: new Date(acceptance.acceptedAt),
+      });
+
+      expect(mockUpdatePrefs).toHaveBeenCalledWith({
+        prefs: { other: "kept", legalAcceptance: acceptance },
+      });
+    });
+
+    it("should read the saved record afterwards instead of a stale session", async () => {
+      mockGet
+        .mockResolvedValueOnce({ $id: "user-1", email: "a@b.c", prefs: {} })
+        .mockResolvedValueOnce({
+          $id: "user-1",
+          email: "a@b.c",
+          prefs: { legalAcceptance: acceptance },
+        });
+      mockUpdatePrefs.mockResolvedValue({});
+
+      await repository.saveForCurrentUser({
+        version: "2026-12-10",
+        acceptedAt: new Date(acceptance.acceptedAt),
+      });
+
+      await expect(repository.findForCurrentUser()).resolves.not.toBeNull();
+    });
+
+    it("should refuse to save without a session", async () => {
+      mockGet.mockRejectedValue(new AppwriteException("No session", 401));
+
+      await expect(
+        repository.saveForCurrentUser({
+          version: "2026-12-10",
+          acceptedAt: new Date(),
+        }),
+      ).rejects.toThrow();
+      expect(mockUpdatePrefs).not.toHaveBeenCalled();
     });
   });
 });
