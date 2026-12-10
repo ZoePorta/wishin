@@ -28,7 +28,7 @@ import {
 } from "../src/utils/observability";
 import { stripOAuthCallbackCredentials } from "../src/utils/oauth-callback-url";
 
-// Before Sentry starts, so Session Replay never records the sign-in secret in the URL.
+// Before Sentry starts, so error reports never record the sign-in secret in the URL.
 stripOAuthCallbackCredentials(
   Platform.OS === "web" && typeof window !== "undefined" ? window : undefined,
 );

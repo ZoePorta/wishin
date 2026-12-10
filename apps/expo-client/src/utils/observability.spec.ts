@@ -89,38 +89,32 @@ describe("observability", () => {
       expect(options?.enableLogs).toBe(true);
     });
 
-    it("records replays only for sessions with an error", () => {
+    it("does not record Session Replay on web (ADR 037)", () => {
       const options = buildSentryOptions({
         dsn: DSN,
         environment: "production",
         platform: "web",
       });
 
+      expect(sentry.browserReplayIntegration).not.toHaveBeenCalled();
+      expect(sentry.mobileReplayIntegration).not.toHaveBeenCalled();
       expect(options?.replaysSessionSampleRate).toBe(0);
-      expect(options?.replaysOnErrorSampleRate).toBe(1);
+      expect(options?.replaysOnErrorSampleRate).toBe(0);
     });
 
-    it("uses the browser replay on web and the mobile replay on native", () => {
-      buildSentryOptions({
-        dsn: DSN,
-        environment: "production",
-        platform: "web",
-      });
-      expect(sentry.browserReplayIntegration).toHaveBeenCalledWith(
-        expect.objectContaining({ maskAllText: true, blockAllMedia: true }),
-      );
-      expect(sentry.mobileReplayIntegration).not.toHaveBeenCalled();
-
-      vi.clearAllMocks();
-      buildSentryOptions({
+    it("records masked replays on native, only for sessions with an error", () => {
+      const options = buildSentryOptions({
         dsn: DSN,
         environment: "production",
         platform: "android",
       });
+
       expect(sentry.mobileReplayIntegration).toHaveBeenCalledWith(
         expect.objectContaining({ maskAllText: true, maskAllImages: true }),
       );
       expect(sentry.browserReplayIntegration).not.toHaveBeenCalled();
+      expect(options?.replaysSessionSampleRate).toBe(0);
+      expect(options?.replaysOnErrorSampleRate).toBe(1);
     });
 
     it("includes navigation tracing", () => {

@@ -417,7 +417,7 @@ For anything related to your data, write to {{contactEmail}}.`,
 - Wishlists: the lists and gifts you create, with their descriptions, prices, links and images.
 - Purchases: the gifts you mark as bought in other people's wishlists. So you can do this without an account, Wishin creates an anonymous guest session that isn't linked to your identity.
 - Technical data: to keep you signed in and protect the service, our hosting provider records data about your sessions, such as the IP address, device and browser.
-- Error reports: when something fails, a report is sent with your user ID (never your email or name), your device and browser, and the steps that led to the error. It may include a recording of the screen in which all texts and images are hidden.
+- Error reports: when something fails, a report is sent with your user ID (never your email or name), your device and browser, and the steps that led to the error. In the mobile app, it may also include a recording of the screen in which all texts and images are hidden; the website never records the screen.
 
 We don't use your data for advertising, we don't build profiles of you and we never sell it.`,
           },
@@ -474,7 +474,7 @@ If you think we haven't handled your data properly, you can file a complaint wit
             body: `- All communication with Wishin is encrypted (HTTPS).
 - Passwords are stored as a secure hash, so nobody can read them.
 - Every wishlist, gift and image has permissions that control who can see or change it.
-- Error reports identify you only by your user ID, and screen recordings hide all texts and images.
+- Error reports identify you only by your user ID, and the mobile app's screen recordings hide all texts and images.
 
 No system is completely secure. If a security breach put your data at risk, we would notify the data protection authority and, when the law requires it, you.`,
           },
@@ -493,13 +493,12 @@ No system is completely secure. If a security breach put your data at risk, we w
           },
           used: {
             title: "What Wishin uses",
-            body: `Wishin only uses the technical storage it needs to work and to detect errors. It uses no cookies for analytics or advertising, and doesn't track you across other websites:
+            body: `Wishin only uses the technical storage it needs to work. It uses no cookies for analytics or advertising, and doesn't track you across other websites:
 - Session (a cookie from our sign-in provider and the "cookieFallback" entry in local storage): keeps you signed in. It lasts until you log out or the session expires.
 - Pending purchase ("wishin.pendingPurchase" in session storage): remembers the gift you were buying while you sign in, so you don't have to start again. It's deleted when you close the tab.
 - Acceptance pending at sign-up ("wishin.pendingLegalAcceptance" in session storage): remembers that you ticked the boxes in the sign-up form until your account exists, so you aren't asked twice. It stops being valid after 15 minutes, and is deleted once used or when you close the tab.
-- Error reports (session storage of the Sentry error library): groups the steps of an error within the same visit so it can be fixed. It's deleted when you close the tab.
 
-The mobile app keeps the same information on your device.`,
+The mobile app keeps your session on your device. When an error happens, it also keeps a recording of the moments before it, with all texts and images hidden, to send it with the error report.`,
           },
           thirdParties: {
             title: "Third-party services",

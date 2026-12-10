@@ -24,7 +24,7 @@ export interface ObservabilityConfig {
   dsn: string;
   /** Environment name shown in Sentry (e.g. `production`, `development`). */
   environment: string;
-  /** `Platform.OS`; picks the web or native Session Replay. */
+  /** `Platform.OS`; Session Replay only runs on native. */
   platform: string;
 }
 
@@ -41,6 +41,9 @@ export const navigationIntegration = Sentry.reactNavigationIntegration();
  * is identified only by ID (see {@link identifyUser}), and Session Replay masks all text and media
  * and records only sessions that hit an error.
  *
+ * No Session Replay on web (ADR 037): it keeps its state in the browser's storage, which is not
+ * strictly needed for the service, so it would require consent (and a cookie banner).
+ *
  * @param config - DSN, environment and platform.
  * @returns The Sentry options, or `null` when no DSN is configured.
  */
@@ -50,17 +53,16 @@ export function buildSentryOptions(
   const dsn = config.dsn.trim();
   if (!dsn) return null;
 
-  const replay =
-    config.platform === "web"
-      ? Sentry.browserReplayIntegration({
-          maskAllText: true,
-          blockAllMedia: true,
-        })
-      : Sentry.mobileReplayIntegration({
+  const isWeb = config.platform === "web";
+  const replay = isWeb
+    ? []
+    : [
+        Sentry.mobileReplayIntegration({
           maskAllText: true,
           maskAllImages: true,
           maskAllVectors: true,
-        });
+        }),
+      ];
 
   return {
     dsn,
@@ -70,8 +72,8 @@ export function buildSentryOptions(
     tracesSampleRate:
       config.environment === "production" ? PRODUCTION_TRACES_SAMPLE_RATE : 1,
     replaysSessionSampleRate: 0,
-    replaysOnErrorSampleRate: 1,
-    integrations: [navigationIntegration, replay],
+    replaysOnErrorSampleRate: isWeb ? 0 : 1,
+    integrations: [navigationIntegration, ...replay],
   };
 }
 

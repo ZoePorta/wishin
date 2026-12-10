@@ -2,7 +2,7 @@
 
 **Status:** Accepted  
 **Date:** 2026-12-10  
-**Related:** [ADR 030](./030-internationalization.md), [ADR 033](./033-error-monitoring-with-sentry.md), [ADR 035](./035-web-sessions-without-third-party-cookies.md)
+**Related:** [ADR 030](./030-internationalization.md), [ADR 033](./033-error-monitoring-with-sentry.md) (amended), [ADR 035](./035-web-sessions-without-third-party-cookies.md)
 
 ## Context
 
@@ -13,7 +13,7 @@ Facts that shape the decision:
 - Wishin is run by a natural person as a **personal, non-commercial project**: free, no advertising, no income. The LSSI (Spanish law on information society services) only applies to services provided for remuneration or that are an economic activity for the provider, so its obligation to publish a domicile and tax ID does not apply. The GDPR does apply: it requires the controller's identity and contact details (article 13), which a name and an email address satisfy.
 - Data lives in **Appwrite Cloud, Frankfurt region**, under the Appwrite Data Processing Agreement (signed on 2026-12-10), which is the processor contract GDPR article 28 requires. Sentry stores its data in the EU (ADR 033); its DPA is part of its terms of service.
 - Only shipped features are described. Reservations, private wishlists and in-app account deletion are not available yet, so the texts call them "coming soon" or describe the current process; their roadmap entries include updating the texts.
-- The app stores only technical data in the browser: the Appwrite session (cookie plus the `cookieFallback` copy in `localStorage`, ADR 035), the pending purchase in `sessionStorage` (ADR 036) and Sentry's replay state in `sessionStorage`. There is no analytics or advertising.
+- The app stores only technical data in the browser: the Appwrite session (cookie plus the `cookieFallback` copy in `localStorage`, ADR 035), the pending purchase in `sessionStorage` (ADR 036) and, until this ADR, Sentry's replay state in `sessionStorage`. There is no analytics or advertising.
 - The landing iframe, however, loaded the **Tailwind Play CDN** and **Google Fonts** (Aclonica, Varela Round, Material Symbols). Each visit sent the visitor's IP address to those third parties without consent; German courts have fined this exact Google Fonts setup (LG München, 2022).
 - The Appwrite client SDK cannot delete users, so in-app account deletion needs a server-side function.
 
@@ -36,7 +36,11 @@ Facts that shape the decision:
 
 ### 3. No cookie banner
 
-Wishin only uses storage needed for the service to work and to detect errors, so it does not ask for consent; the cookie policy lists each item. Sentry's replay storage is the only item that is not strictly needed for the service the user asks for: if a stricter reading is required, the alternative is to disable Session Replay on web rather than add a banner.
+Wishin only uses storage needed for the service to work, so it does not ask for consent; the cookie policy lists each item.
+
+**Session Replay is disabled on web** (amends ADR 033). It kept its state in `sessionStorage`, and the AEPD cookie guide only exempts storage that is strictly needed for the service the user asks for, which error recordings are not. The options were to keep it (and a cookie policy whose claim would be debatable), ask for consent just for it (another banner, and most visitors decline), or drop it. Since the APK is frozen and almost all real use is on the web, this means losing recordings in practice; errors still reach Sentry with their stack trace, browser, route and breadcrumbs.
+
+The native app still records masked replays of sessions with an error, and the policies say so. That storage on the device raises the same question (the ePrivacy rules also cover apps): decide before distributing a new native build.
 
 ### 4. The landing loads nothing from third parties
 
