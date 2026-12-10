@@ -84,15 +84,7 @@ export const LegalAcceptanceGate: React.FC = () => {
         const pending = takePendingLegalAcceptance(
           getPendingLegalAcceptanceStorage(),
         );
-        if (!pending) return null;
-        const registeredAt =
-          pending.method === "google"
-            ? await repository.findRegisteredAt(memberId)
-            : null;
-        return pendingAcceptanceAppliesTo(pending, {
-          id: memberId,
-          registeredAt,
-        })
+        return pending && pendingAcceptanceAppliesTo(pending, memberId)
           ? pending.version
           : null;
       },
@@ -119,7 +111,7 @@ export const LegalAcceptanceGate: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [isMember, userId, repository, hasAccepted, accept, observability]);
+  }, [isMember, userId, hasAccepted, accept, observability]);
 
   // Only for the member it was raised for: a logout or account switch hides it.
   const visible =

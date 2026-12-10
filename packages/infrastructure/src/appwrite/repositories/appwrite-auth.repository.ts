@@ -196,22 +196,6 @@ export class AppwriteAuthRepository
   }
 
   /**
-   * Reads when a member's account was created (Appwrite `registration`), to tell a sign-up
-   * from a sign-in into an existing account (ADR 037).
-   *
-   * @param memberId - The member to look up.
-   * @returns A Promise resolving to the date, or `null` if that member is not signed in or the
-   * date is invalid.
-   * @throws {AppwriteException} For non-401 errors while reading the account.
-   */
-  async findRegisteredAt(memberId: string): Promise<Date | null> {
-    const user = await this.resolveSession();
-    if (user?.$id !== memberId) return null;
-    const date = new Date(user.registration);
-    return Number.isNaN(date.getTime()) ? null : date;
-  }
-
-  /**
    * Saves a member's legal acceptance in the account preferences, keeping the other
    * preferences (Appwrite replaces the whole object) (ADR 037).
    *

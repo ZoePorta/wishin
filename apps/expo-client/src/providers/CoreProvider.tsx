@@ -33,6 +33,7 @@ import {
   getSessionStorage,
 } from "../utils/pending-purchase";
 import {
+  bindPendingLegalAcceptance,
   clearPendingLegalAcceptance,
   getPendingLegalAcceptanceStorage,
 } from "../features/legal/pending-legal-acceptance";
@@ -230,6 +231,12 @@ export const CoreProvider: React.FC<CoreProviderProps> = ({
 
               const authResult =
                 await repos.authRepository.completeGoogleOAuth(verbatimUrl);
+              // This tab started the sign-up: its acceptance belongs to the account Google
+              // returned, bound before the session refresh (ADR 037).
+              bindPendingLegalAcceptance(
+                getPendingLegalAcceptanceStorage(),
+                authResult.userId,
+              );
               const ensureProfileUseCase = new EnsureProfileUseCase(
                 repos.profileRepository,
                 logger,
