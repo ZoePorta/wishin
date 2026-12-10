@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Accepted. Amended by [ADR 037](./037-legal-pages-and-self-hosted-landing-assets.md): Session Replay is disabled.
 
 ## Context
 

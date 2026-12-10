@@ -4,15 +4,8 @@
     <meta charset="utf-8" />
     <meta content="width=device-width, initial-scale=1.0" name="viewport" />
     <title>Wishin - Gift giving in three easy steps</title>
-    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-    <link
-      href="https://fonts.googleapis.com/css2?family=Aclonica&family=Varela+Round&display=swap"
-      rel="stylesheet"
-    />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
-      rel="stylesheet"
-    />
+    <!-- Self-hosted: the landing must not load third-party resources (ADR 037). -->
+    <link href="/landing.css" rel="stylesheet" />
     <script>
       // Extract theme tokens from URL
       const params = new URLSearchParams(window.location.search);
@@ -100,20 +93,7 @@
         ? themeTokens.borderRadius
         : defaultTokens.borderRadius;
 
-      tailwind.config = {
-        theme: {
-          extend: {
-            colors: themeTokens.colors,
-            fontFamily: {
-              headline: [themeTokens.fonts.headline, "sans-serif"],
-              body: [themeTokens.fonts.body, "sans-serif"],
-            },
-            borderRadius: themeTokens.borderRadius,
-          },
-        },
-      };
-
-      // Inject CSS variables for non-tailwind use
+      // Inject the theme as CSS variables, read by landing.css and the inline styles
       const root = document.documentElement;
       function hexToRgb(hex) {
         const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
@@ -129,6 +109,8 @@
           root.style.setProperty(`--color-${key}-rgb`, rgb);
         }
       });
+      // Read by the precompiled landing.css (landing/tailwind.config.cjs).
+      root.style.setProperty("--font-headline", themeTokens.fonts.headline);
       root.style.setProperty("--font-body", themeTokens.fonts.body);
     </script>
     <style>
@@ -208,13 +190,6 @@
               data-i18n="createList"
             >
               Create Your Free List
-            </button>
-            <button
-              data-action="try-app"
-              class="border-2 border-secondary text-secondary bg-surface px-8 py-4 rounded-full font-black text-lg shadow-[var(--shadow-elevation-low)] bouncy-hover inline-flex items-center gap-2"
-            >
-              <span class="material-symbols-outlined">android</span>
-              <span data-i18n="tryApp">Try the App</span>
             </button>
             <button
               data-action="add-to-home"
@@ -674,6 +649,37 @@
           </p>
         </div>
         <div class="text-center md:text-right">
+          <nav
+            class="flex flex-wrap justify-center md:justify-end gap-x-4 gap-y-2 mb-3 text-sm"
+          >
+            <a
+              href="/legal/legal-notice"
+              target="_top"
+              class="text-[var(--color-on-surface-variant)] underline hover:text-primary"
+              data-i18n="footerLegalNotice"
+              >Legal notice</a
+            >
+            <a
+              href="/legal/privacy"
+              target="_top"
+              class="text-[var(--color-on-surface-variant)] underline hover:text-primary"
+              data-i18n="footerPrivacy"
+              >Privacy policy</a
+            >
+            <a
+              href="/legal/cookies"
+              target="_top"
+              class="text-[var(--color-on-surface-variant)] underline hover:text-primary"
+              data-i18n="footerCookies"
+              >Cookie policy</a
+            >
+          </nav>
+          <p
+            class="text-sm text-[var(--color-on-surface-variant)]"
+            data-i18n="footerProject"
+          >
+            A personal, non-commercial project in development
+          </p>
           <p
             class="text-sm text-[var(--color-on-surface-variant)]"
             data-i18n="footerCopyright"
@@ -696,7 +702,6 @@
           heroBody:
             "Crea tu lista de deseos para cualquier ocasión, compártela con tu gente y deja que reserven los regalos con un clic. Sin regalos repetidos ni devoluciones incómodas. 🎁",
           createList: "Crea tu lista, ¡es gratis!",
-          tryApp: "Prueba la app",
           addToHome: "Añadir a pantalla de inicio",
           addToDock: "Añadir al Dock",
           heroImageAlt:
@@ -753,6 +758,11 @@
           ctaNote: "Sin tarjeta de crédito, sin letra pequeña",
           footerTagline:
             "La forma más fácil de regalar y de que te regalen. Más alegría, cero estrés",
+          footerLegalNotice: "Aviso legal",
+          footerPrivacy: "Política de privacidad",
+          footerCookies: "Política de cookies",
+          footerProject:
+            "Un proyecto personal y sin ánimo de lucro, en desarrollo",
           footerCopyright: "© 2026 Wishin. Hecho con mucho cariño 💖",
         },
       };
@@ -785,15 +795,11 @@
           });
         });
 
-        // Apple devices can't install the Android APK: offer a home screen
-        // (iOS) / Dock (macOS) shortcut instead. Platform is detected by the
-        // parent page and passed as a query param.
+        // Apple devices get a home screen (iOS) / Dock (macOS) shortcut.
+        // Platform is detected by the parent page and passed as a query param.
         const platform = params.get("platform");
         const isInstalled = params.get("standalone") === "1";
         if (platform === "ios" || platform === "macos") {
-          document
-            .querySelectorAll('[data-action="try-app"]')
-            .forEach((btn) => btn.remove());
           document
             .querySelectorAll('[data-action="add-to-home"]')
             .forEach((btn) => {
@@ -822,16 +828,6 @@
             .querySelectorAll('[data-action="add-to-home"]')
             .forEach((btn) => btn.remove());
         }
-
-        const tryAppButtons = document.querySelectorAll(
-          '[data-action="try-app"]',
-        );
-        tryAppButtons.forEach((btn) => {
-          btn.addEventListener("click", (e) => {
-            e.preventDefault();
-            window.parent.postMessage("open-try-app", window.location.origin);
-          });
-        });
       });
     </script>
   </body>

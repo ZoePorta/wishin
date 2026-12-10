@@ -287,6 +287,7 @@ Ensure your `.env` file (copied from `.env.example`) contains:
 - [ADR 034: Explaining Image Upload Failures](docs/adr/034-explaining-image-upload-failures.md)
 - [ADR 035: Web Sessions Without Third-Party Cookies](docs/adr/035-web-sessions-without-third-party-cookies.md)
 - [ADR 036: Optional Wishlist and Purchase After Sign-In](docs/adr/036-optional-wishlist-and-purchase-after-sign-in.md)
+- [ADR 037: Legal Pages and Self-Hosted Landing Assets](docs/adr/037-legal-pages-and-self-hosted-landing-assets.md)
 
 ## Community & Contribution
 

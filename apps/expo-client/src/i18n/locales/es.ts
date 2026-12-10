@@ -31,7 +31,11 @@ export const es: TranslationResource = {
     getStarted: "Empezar",
     getStartedA11y: "Empezar",
     myWishlistA11y: "Mi lista de deseos",
-    logoutA11y: "Cerrar sesión",
+    accountMenuA11y: "Menú de la cuenta",
+    menu: {
+      legal: "Privacidad y legal",
+      logout: "Cerrar sesión",
+    },
   },
   auth: {
     usernameLabel: "Nombre de usuario",
@@ -60,6 +64,12 @@ export const es: TranslationResource = {
       googleButton: "Registrarse con Google",
       submit: "Registrarse",
       switchToLogin: "¿Ya tienes cuenta? ¡Inicia sesión!",
+      legalConsent:
+        "Acepto el <notice>aviso legal</notice> y he leído la <privacy>política de privacidad</privacy>.",
+      legalConsentA11y:
+        "Acepto el aviso legal y he leído la política de privacidad",
+      ageConsent: "Tengo al menos 14 años.",
+      consentRequired: "Marca las dos casillas para crear tu cuenta.",
       missingFields: "¡Casi lo tienes! Solo falta rellenar todos los campos.",
       failed: "Vaya, no hemos podido crear tu cuenta. ¿Lo intentamos otra vez?",
       googleFailed:
@@ -93,12 +103,6 @@ export const es: TranslationResource = {
   landing: {
     iframeTitle: "Contenido de Wishin — Funciones y primeros pasos",
     iframeLabel: "Contenido de la página de inicio de Wishin",
-    tryApp: {
-      title: "Prueba la app",
-      body: "Wishin todavía no está en Google Play ni en la App Store, ¡pero estamos en ello! Mientras tanto, puedes instalar la app de Android directamente desde nuestra última versión.",
-      note: "Puede que tu móvil te pida permiso para instalar apps de orígenes desconocidos; es normal. La versión para iOS llegará más adelante.",
-      download: "Descargar APK",
-    },
     addToHome: {
       titleIos: "Añadir a pantalla de inicio",
       titleMacos: "Añadir al Dock",
@@ -349,5 +353,173 @@ export const es: TranslationResource = {
       "No es culpa tuya: algo ha fallado por nuestra parte al iniciar Wishin. Vuelve a intentarlo en un momento.",
     configReported: "Ya nos ha llegado el aviso.",
     tryAgain: "Volver a intentarlo",
+  },
+  legal: {
+    lastUpdated: "Última actualización: {{date}}",
+    acceptance: {
+      title: "Antes de continuar",
+      message:
+        "Para usar Wishin con tu cuenta, acepta nuestro aviso legal y confirma tu edad.",
+      continue: "Continuar",
+      logout: "Cerrar sesión",
+      saveFailed: "No hemos podido guardar tu aceptación. Inténtalo de nuevo.",
+    },
+    otherDocuments: "Otros documentos legales",
+    contact: "Contacto",
+    notFound: {
+      title: "Página no encontrada",
+      message: "Este documento legal no existe.",
+    },
+    documents: {
+      "legal-notice": {
+        title: "Aviso legal",
+        sections: {
+          owner: {
+            title: "Quién está detrás de Wishin",
+            body: `Wishin es un proyecto personal y sin ánimo de lucro creado y gestionado por {{ownerName}}, a título particular.
+
+Contacto: {{contactEmail}}
+
+Wishin es gratuito, no muestra publicidad ni obtiene ingresos, así que no constituye una actividad económica. Si eso cambiara, este aviso se actualizaría antes con los datos que exige la ley.`,
+          },
+          purpose: {
+            title: "Qué es Wishin",
+            body: `Wishin te permite crear listas de deseos y compartirlas con un enlace. Las personas con las que las compartes pueden marcar regalos como comprados, para que nadie regale lo mismo dos veces. Próximamente también podrán reservarlos.
+
+Wishin está en pleno desarrollo y se ofrece como demo pública: las funciones pueden cambiar y puede haber errores o interrupciones. Te pedimos que no lo uses como único sitio donde guardas información que te importe.`,
+          },
+          terms: {
+            title: "Uso de Wishin",
+            body: `Al usar Wishin te comprometes a:
+- Dar información veraz al crear tu cuenta y mantener tu contraseña a salvo.
+- Usar Wishin de forma lícita, sin publicar contenido ofensivo, que vulnere derechos de terceros o que incluya datos personales de otras personas sin su consentimiento.
+- No intentar acceder a los datos de otros usuarios ni interferir en el servicio.
+
+El contenido que añades (textos, imágenes y enlaces) sigue siendo tuyo. Solo permites que Wishin lo guarde y lo muestre a las personas con las que lo compartes, para que el servicio funcione. El contenido que incumpla estas normas podrá retirarse, y las cuentas implicadas, cerrarse.`,
+          },
+          liability: {
+            title: "Responsabilidad",
+            body: `Wishin se ofrece tal cual, de forma gratuita y sin garantía de que esté siempre disponible. Wishin no es una tienda: no vende nada ni gestiona pagos. Los enlaces a otras webs, como la tienda de un regalo, los añaden los usuarios, y Wishin no se hace responsable de su contenido ni de las compras que hagas en ellas.
+
+Si encuentras contenido que crees que es ilícito, escribe a {{contactEmail}}: se revisará y, si procede, se retirará.`,
+          },
+          law: {
+            title: "Legislación aplicable",
+            body: "Este aviso se rige por la legislación española. Si actúas como consumidor, esto no te quita la protección que te da la ley de tu país de residencia.",
+          },
+        },
+      },
+      privacy: {
+        title: "Política de privacidad",
+        sections: {
+          controller: {
+            title: "Quién es responsable de tus datos",
+            body: `El tratamiento de tus datos personales es responsabilidad de {{ownerName}}, que gestiona Wishin como proyecto personal y sin ánimo de lucro.
+
+Para cualquier cuestión sobre tus datos, escribe a {{contactEmail}}.`,
+          },
+          data: {
+            title: "Qué datos tratamos",
+            body: `Solo los que Wishin necesita para funcionar:
+- Cuenta: tu correo electrónico y tu contraseña, que se guarda cifrada de forma irreversible (hash), así que nadie puede leerla. Si entras con Google, Google nos facilita tu correo y el nombre de tu cuenta de Google.
+- Aceptación del aviso legal: la versión que aceptaste y cuándo, para poder acreditarlo.
+- Perfil: tu nombre de usuario y, si la añades, tu foto de perfil.
+- Listas de deseos: las listas y regalos que creas, con sus descripciones, precios, enlaces e imágenes.
+- Compras: los regalos que marcas como comprados en listas de otras personas. Para que puedas hacerlo sin cuenta, Wishin crea una sesión de invitado anónima que no está vinculada a tu identidad.
+- Datos técnicos: para mantener tu sesión y proteger el servicio, nuestro proveedor de alojamiento registra datos de tus sesiones, como la dirección IP, el dispositivo y el navegador.
+- Informes de errores: cuando algo falla, se envía un informe con tu ID de usuario (nunca tu correo ni tu nombre), tu dispositivo y navegador, y los pasos que llevaron al error. Wishin nunca graba tu pantalla.
+
+No usamos tus datos para publicidad, no elaboramos perfiles sobre ti y nunca los vendemos.`,
+          },
+          visibility: {
+            title: "Quién puede ver tu contenido",
+            body: `- Tu lista la puede ver cualquiera que tenga su enlace, junto con tu nombre de usuario y tu foto de perfil. Próximamente podrás crear listas privadas, que solo verás tú.
+- Cuando alguien marca como comprado un regalo de tu lista, Wishin no te dice quién ha sido, para mantener la sorpresa.
+
+Tenlo en cuenta antes de añadir algo personal a una lista que compartas.`,
+          },
+          purposes: {
+            title: "Para qué los tratamos",
+            body: `- Para prestarte el servicio (tu cuenta y tus listas, compartirlas y marcar regalos como comprados), porque es necesario para darte el servicio que pides (artículo 6.1.b del RGPD).
+- Para mantener Wishin seguro y corregir errores, por nuestro interés legítimo en que el servicio funcione de forma correcta y segura (artículo 6.1.f del RGPD). Los informes de errores están pensados para contener los mínimos datos posibles.
+- Para responder a tus mensajes y solicitudes, también cuando ejerces tus derechos (artículos 6.1.b y 6.1.c del RGPD).
+
+Wishin no toma decisiones automatizadas con efectos jurídicos sobre ti.`,
+          },
+          recipients: {
+            title: "Con quién los compartimos",
+            body: `Wishin se apoya en estos proveedores, que solo tratan tus datos por cuenta nuestra y siguiendo nuestras instrucciones:
+- Appwrite (Appwrite Cloud): alojamiento, base de datos, almacenamiento de archivos e inicio de sesión. Tus datos se guardan en Frankfurt (Alemania).
+- Sentry (Functional Software, Inc.): informes de errores, almacenados en la Unión Europea.
+
+Si entras con Google, Google actúa como responsable independiente, según su propia política de privacidad.
+
+Algunas de estas empresas tienen su sede fuera del Espacio Económico Europeo. Si alguna vez accedieran a tus datos desde allí, la transferencia está amparada por las garantías del RGPD, como el Marco de Privacidad de Datos UE-EE. UU. o las cláusulas contractuales tipo de la Comisión Europea.
+
+Solo cederemos tus datos a autoridades públicas cuando la ley lo exija.`,
+          },
+          retention: {
+            title: "Cuánto tiempo los conservamos",
+            body: `- Cuenta, perfil y listas: mientras tu cuenta exista. Cuando la eliminas, los borramos en un plazo máximo de un mes.
+- Compras que marcaste en listas de otras personas: al eliminar tu cuenta se desvinculan de ella. Esas listas siguen siendo correctas, sin ningún dato que te identifique.
+- Informes de errores: hasta 90 días.
+- Mensajes que nos envías: el tiempo necesario para atenderlos.
+
+Las copias de seguridad de nuestros proveedores pueden conservar una copia durante un breve periodo adicional, hasta que se sobrescriben.`,
+          },
+          rights: {
+            title: "Tus derechos",
+            body: `Puedes acceder a tus datos, rectificarlos, suprimirlos, oponerte a su tratamiento o pedir que lo limitemos, y obtener una copia en un formato portable.
+
+Puedes cambiar tu nombre de usuario, tu foto de perfil y tus listas cuando quieras desde la app. Para eliminar tu cuenta o ejercer cualquier otro derecho, escribe a {{contactEmail}} desde el correo de tu cuenta, para que podamos comprobar que la solicitud es tuya. Te responderemos en un plazo máximo de un mes.
+
+Si crees que no hemos tratado bien tus datos, puedes presentar una reclamación ante la Agencia Española de Protección de Datos (www.aepd.es) o ante la autoridad de tu país.`,
+          },
+          minors: {
+            title: "Edad mínima",
+            body: "Necesitas tener al menos 14 años para crear una cuenta. Si sabemos que una cuenta pertenece a alguien más joven, la eliminaremos.",
+          },
+          security: {
+            title: "Seguridad",
+            body: `- Toda la comunicación con Wishin va cifrada (HTTPS).
+- Las contraseñas se guardan cifradas de forma irreversible (hash), así que nadie puede leerlas.
+- Cada lista, regalo e imagen tiene permisos que controlan quién puede verlo o modificarlo.
+- Los informes de errores solo te identifican por tu ID de usuario y nunca incluyen grabaciones de tu pantalla.
+
+Ningún sistema es completamente seguro. Si una brecha de seguridad pusiera en riesgo tus datos, lo notificaríamos a la autoridad de protección de datos y, cuando la ley lo exija, a ti.`,
+          },
+          changes: {
+            title: "Cambios en esta política",
+            body: "Si esta política cambia, publicaremos la nueva versión en esta página con su fecha. Si el cambio es importante, también te avisaremos en la app o por correo.",
+          },
+        },
+      },
+      cookies: {
+        title: "Política de cookies",
+        sections: {
+          what: {
+            title: "Qué son las cookies",
+            body: "Las cookies son pequeños archivos que una web guarda en tu navegador. Las webs también pueden guardar información en tu navegador de otras formas parecidas, como el almacenamiento local. Esta política las cubre todas.",
+          },
+          used: {
+            title: "Qué usa Wishin",
+            body: `Wishin solo usa el almacenamiento técnico que necesita para funcionar. No usa cookies de analítica ni de publicidad, y no te sigue por otras webs:
+- Sesión (una cookie de nuestro proveedor de inicio de sesión y la entrada "cookieFallback" del almacenamiento local): mantiene tu sesión iniciada. Dura hasta que cierras sesión o la sesión caduca.
+- Compra pendiente ("wishin.pendingPurchase" en el almacenamiento de sesión): recuerda el regalo que estabas comprando mientras inicias sesión, para que no tengas que empezar de nuevo. Se borra al cerrar la pestaña.
+- Aceptación pendiente del registro ("wishin.pendingLegalAcceptance" en el almacenamiento de sesión): recuerda que marcaste las casillas del registro hasta que tu cuenta existe, para no preguntarte dos veces. Deja de valer a los 15 minutos, y se borra al usarse o al cerrar la pestaña.
+
+La app móvil guarda tu sesión en tu dispositivo.`,
+          },
+          thirdParties: {
+            title: "Servicios de terceros",
+            body: "Wishin sirve sus propias fuentes y estilos, así que visitarlo no te conecta con otros servicios. Si entras con Google, lo haces en la página de Google, que usa sus propias cookies según sus políticas.",
+          },
+          manage: {
+            title: "Cómo borrarlas",
+            body: "Puedes borrar esta información cuando quieras cerrando sesión o desde la configuración de tu navegador. Si lo haces, se cerrará tu sesión en Wishin.",
+          },
+        },
+      },
+    },
   },
 };
