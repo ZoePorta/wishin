@@ -23,17 +23,6 @@ export interface LegalAcceptanceRepository {
   findForCurrentUser(): Promise<LegalAcceptanceRecord | null>;
 
   /**
-   * Reads when a member's account was created, to tell a sign-up from a sign-in into an
-   * existing account.
-   *
-   * @param memberId - The member to look up.
-   * @returns A Promise resolving to the creation date, or `null` if that member is not the one
-   * signed in.
-   * @throws {Error} If the account cannot be read (e.g. network error).
-   */
-  findRegisteredAt(memberId: string): Promise<Date | null>;
-
-  /**
    * Saves a member's acceptance, replacing any previous one. Writes only if that member is the
    * one signed in: a session switched meanwhile (e.g. from another tab) must never receive an
    * acceptance its member didn't give.

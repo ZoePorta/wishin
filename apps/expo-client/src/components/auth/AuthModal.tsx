@@ -245,6 +245,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     }
 
     const authResult = await authRepo.completeGoogleOAuth(result.url);
+    // Bound before the session refresh, so the legal gate finds it (ADR 037).
+    bindPendingLegalAcceptance(
+      getPendingLegalAcceptanceStorage(),
+      authResult.userId,
+    );
     await ensureProfileUseCase.execute(
       authResult.userId,
       authResult.name,

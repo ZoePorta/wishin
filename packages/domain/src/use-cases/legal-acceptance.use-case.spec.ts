@@ -13,7 +13,6 @@ describe("legal acceptance use cases", () => {
   beforeEach(() => {
     repository = {
       findForCurrentUser: vi.fn(),
-      findRegisteredAt: vi.fn().mockResolvedValue(null),
       saveForMember: vi.fn().mockResolvedValue(undefined),
     };
   });

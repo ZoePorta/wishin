@@ -19,7 +19,6 @@ import {
 import {
   getPendingLegalAcceptanceStorage,
   savePendingLegalAcceptance,
-  type SignUpMethod,
 } from "../../features/legal/pending-legal-acceptance";
 import { LEGAL_ACCEPTANCE_VERSION } from "../../features/legal/legal-documents";
 import { useGoogleSignIn } from "../../hooks/useGoogleSignIn";
@@ -96,23 +95,21 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
   /**
    * Both boxes must be ticked before any sign-up (ADR 037). The account doesn't exist yet, so
    * the acceptance is kept as pending and recorded on it by `LegalAcceptanceGate` once signed in
-   * (the email handler binds it to the new account, see pending-legal-acceptance.ts).
+   * (the sign-up flow binds it to the account once it succeeds, see pending-legal-acceptance.ts).
    *
-   * @param method - How the user is signing up.
    * @returns {boolean} Whether the user may sign up.
    */
-  const ensureConsent = (method: SignUpMethod): boolean => {
+  const ensureConsent = (): boolean => {
     if (!consent.ensureConsent()) return false;
     savePendingLegalAcceptance(
       getPendingLegalAcceptanceStorage(),
       LEGAL_ACCEPTANCE_VERSION,
-      method,
     );
     return true;
   };
 
   const handleSubmit = async () => {
-    if (!ensureConsent("email")) return;
+    if (!ensureConsent()) return;
     if (!email || !password || !username) {
       setError(t("auth.register.missingFields"));
       return;
@@ -156,7 +153,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
             icon="google"
             onPress={() => {
               setError(null);
-              if (!ensureConsent("google")) return;
+              if (!ensureConsent()) return;
               void handleGoogleSignIn();
             }}
             loading={googleLoading}

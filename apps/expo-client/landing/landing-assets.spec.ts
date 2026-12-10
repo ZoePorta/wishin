@@ -30,12 +30,18 @@ const cssUrls = (css: string) => [
  * @returns The URLs found.
  */
 const htmlUrls = (markup: string) => [
+  // Each tag first, then every resource attribute in it, whatever their order.
   ...[
     ...markup.matchAll(
-      /<(?:script|link|img|iframe|source|video|audio|object|embed)\b[^>]*?\s(?:src|href|srcset|data)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi,
+      /<(?:script|link|img|iframe|source|video|audio|object|embed)\b[^>]*>/gi,
     ),
-    // Only one of the three quoting groups matches; the others are undefined.
   ]
+    .flatMap(([tag]) => [
+      ...tag.matchAll(
+        /\s(?:src|href|srcset|data)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi,
+      ),
+    ])
+    // Only one of the three quoting groups matches; the others are undefined.
     .map((match) => match.slice(1, 4).join(""))
     // A `srcset` lists several "url descriptor" candidates.
     .flatMap((value) =>
@@ -62,17 +68,24 @@ describe("landing assets (ADR 037)", () => {
     ).toHaveLength(3);
     expect(
       htmlUrls(
-        `<img srcset="/local.png 1x, https://x.test/d.png 2x"><script src='https://x.test/a.js'></script><img alt="" src=//x.test/b.png><link rel="stylesheet" href="https://x.test/c.css">`,
+        `<img src="/local.png" srcset="https://x.test/e.png 1x"><img srcset="/local.png 1x, https://x.test/d.png 2x"><script src='https://x.test/a.js'></script><img alt="" src=//x.test/b.png><link rel="stylesheet" href="https://x.test/c.css">`,
       ).filter(isExternal),
-    ).toHaveLength(4);
+    ).toHaveLength(5);
   });
 
-  it("should self-host every font it declares", () => {
-    const fonts = cssUrls(inputCss).filter((url) => url.startsWith("/fonts/"));
+  it("should self-host every file its stylesheet declares", () => {
+    // landing.css is served from the public root, so local URLs resolve against it.
+    const files = cssUrls(inputCss).filter(
+      (url) => !isExternal(url) && !url.trim().startsWith("data:"),
+    );
 
-    expect(fonts.length).toBeGreaterThan(0);
-    for (const font of fonts) {
-      expect(existsSync(join(publicDir, font)), font).toBe(true);
+    expect(files.some((url) => url.includes("fonts/"))).toBe(true);
+    for (const file of files) {
+      const path = file
+        .trim()
+        .replace(/^\.?\//, "")
+        .split(/[?#]/)[0];
+      expect(existsSync(join(publicDir, path)), file).toBe(true);
     }
   });
 
