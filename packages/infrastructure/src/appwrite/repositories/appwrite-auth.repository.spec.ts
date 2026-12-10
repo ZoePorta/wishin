@@ -151,6 +151,25 @@ describe("AppwriteAuthRepository", () => {
       });
     });
 
+    it("should fail if another account is signed in by the time the session is read (e.g. from another tab)", async () => {
+      const callbackUrl = `exp://localhost:8081?userId=user-123&secret=secret-456`;
+      mockCreateSession.mockResolvedValue({
+        $id: "session-123",
+        userId: "user-123",
+      } as Models.Session);
+      mockGet.mockResolvedValue({
+        $id: "user-999",
+        email: "other@example.com",
+      } as Models.User<Models.Preferences>);
+
+      const promise = repository.completeGoogleOAuth(callbackUrl);
+
+      await expect(promise).rejects.toBeInstanceOf(OAuthCallbackError);
+      await expect(promise).rejects.toMatchObject({
+        reason: "invalid_callback",
+      });
+    });
+
     it("should throw if URL is missing userId or secret", async () => {
       const callbackUrl = `exp://localhost:8081?userId=1`;
       const promise = repository.completeGoogleOAuth(callbackUrl);

@@ -240,21 +240,28 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     const result = await WebBrowser.openAuthSessionAsync(url, redirectUri);
 
     if (result.type !== "success") {
-      // User cancelled or the browser session failed
+      // User cancelled or the browser session failed: the sign-up never happened (ADR 037).
+      clearPendingLegalAcceptance(getPendingLegalAcceptanceStorage());
       return;
     }
 
-    const authResult = await authRepo.completeGoogleOAuth(result.url);
-    // Bound before the session refresh, so the legal gate finds it (ADR 037).
-    bindPendingLegalAcceptance(
-      getPendingLegalAcceptanceStorage(),
-      authResult.userId,
-    );
-    await ensureProfileUseCase.execute(
-      authResult.userId,
-      authResult.name,
-      authResult.isNewUser,
-    );
+    try {
+      const authResult = await authRepo.completeGoogleOAuth(result.url);
+      // Bound before the session refresh, so the legal gate finds it (ADR 037).
+      bindPendingLegalAcceptance(
+        getPendingLegalAcceptanceStorage(),
+        authResult.userId,
+      );
+      await ensureProfileUseCase.execute(
+        authResult.userId,
+        authResult.name,
+        authResult.isNewUser,
+      );
+    } catch (error) {
+      // A failed sign-up must not leave its acceptance behind.
+      clearPendingLegalAcceptance(getPendingLegalAcceptanceStorage());
+      throw error;
+    }
     await finishSignIn(isCurrent);
   }, [
     authRepo,
