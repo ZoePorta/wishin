@@ -3,8 +3,11 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import { Button, Divider, Text, useTheme } from "react-native-paper";
 import { Stack, useRouter } from "expo-router";
 import * as Linking from "expo-linking";
+import * as Clipboard from "expo-clipboard";
 import { useTranslation } from "react-i18next";
 import { Layout } from "../../constants/Layout";
+import { commonStyles } from "../../theme/common-styles";
+import { UniversalAlert } from "../../utils/Alert";
 import {
   LEGAL_DOCUMENTS,
   LEGAL_LAST_UPDATED,
@@ -117,6 +120,7 @@ export const LegalDocumentScreen: React.FC<LegalDocumentScreenProps> = ({
               key={other}
               mode="text"
               compact
+              contentStyle={commonStyles.minimumTouchTarget}
               onPress={() => {
                 router.replace(legalDocumentPath(other));
               }}
@@ -128,8 +132,26 @@ export const LegalDocumentScreen: React.FC<LegalDocumentScreenProps> = ({
             mode="text"
             compact
             icon="email-outline"
+            contentStyle={commonStyles.minimumTouchTarget}
             onPress={() => {
-              void Linking.openURL(`mailto:${LEGAL_OWNER.email}`);
+              // Without an email app (e.g. on some Android devices) show the address instead.
+              Linking.openURL(`mailto:${LEGAL_OWNER.email}`).catch(() => {
+                UniversalAlert.alert(
+                  t("legal.contactFailed.title"),
+                  t("legal.contactFailed.message", {
+                    email: LEGAL_OWNER.email,
+                  }),
+                  [
+                    { text: t("legal.contactFailed.close"), style: "cancel" },
+                    {
+                      text: t("legal.contactFailed.copy"),
+                      onPress: () => {
+                        void Clipboard.setStringAsync(LEGAL_OWNER.email);
+                      },
+                    },
+                  ],
+                );
+              });
             }}
           >
             {t("legal.contact")}
