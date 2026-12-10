@@ -22,7 +22,8 @@ const cssUrls = (css: string) => [
   ...[
     ...css.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^"')\s]+))\s*\)/gi),
   ].map((m) => m.slice(1, 4).join("")),
-  ...[...css.matchAll(/@import\s+(["'])([^"']+)\1/gi)].map((m) => m[2]),
+  // `@import "x"` and `@import"x"` (`@import url(x)` is caught above).
+  ...[...css.matchAll(/@import\s*(["'])([^"']+)\1/gi)].map((m) => m[2]),
 ];
 
 /**
@@ -54,6 +55,21 @@ const htmlUrls = (markup: string) => [
   ...cssUrls(markup),
 ];
 
+/**
+ * Where a URL in the stylesheet points to on disk, resolved like the browser does against
+ * the served `/landing.css` (so `fonts/x`, `./fonts/x`, `../fonts/x` and `/fonts/x` agree).
+ *
+ * @param url - URL as written in the stylesheet.
+ * @returns The file path under `public`.
+ */
+const servedPath = (url: string) =>
+  join(
+    publicDir,
+    decodeURIComponent(
+      new URL(url.trim(), "https://landing.invalid/landing.css").pathname,
+    ),
+  );
+
 describe("landing assets (ADR 037)", () => {
   it("should not load scripts, styles or fonts from other origins", () => {
     expect(htmlUrls(html).filter(isExternal)).toEqual([]);
@@ -67,9 +83,9 @@ describe("landing assets (ADR 037)", () => {
   it("should detect external URLs however they are quoted", () => {
     expect(
       cssUrls(
-        "a{background:url(https://x.test/a.png)} @import 'https://x.test/b.css'; b{src:url('//x.test/f.woff2')} c{background:url(\"https://x.test/a(1).png\")}",
+        "@import\"https://x.test/h.css\"; a{background:url(https://x.test/a.png)} @import 'https://x.test/b.css'; b{src:url('//x.test/f.woff2')} c{background:url(\"https://x.test/a(1).png\")}",
       ).filter(isExternal),
-    ).toHaveLength(4);
+    ).toHaveLength(5);
     expect(
       htmlUrls(
         `<script src="https://x.test/q.js?q=>"></script><img alt="a > b" src="https://x.test/g.png"><img src="/local.png" srcset="https://x.test/e.png 1x"><img srcset="/local.png 1x, https://x.test/d.png 2x"><script src='https://x.test/a.js'></script><img alt="" src=//x.test/b.png><link rel="stylesheet" href="https://x.test/c.css">`,
@@ -77,19 +93,21 @@ describe("landing assets (ADR 037)", () => {
     ).toHaveLength(7);
   });
 
+  it("should resolve stylesheet paths like the browser", () => {
+    const font = join(publicDir, "fonts/x.woff2");
+    expect(servedPath("../fonts/x.woff2")).toBe(font);
+    expect(servedPath("./fonts/x.woff2?v=1")).toBe(font);
+    expect(servedPath("/fonts/x.woff2")).toBe(font);
+  });
+
   it("should self-host every file its stylesheet declares", () => {
-    // landing.css is served from the public root, so local URLs resolve against it.
     const files = cssUrls(inputCss).filter(
       (url) => !isExternal(url) && !url.trim().startsWith("data:"),
     );
 
     expect(files.some((url) => url.includes("fonts/"))).toBe(true);
     for (const file of files) {
-      const path = file
-        .trim()
-        .replace(/^\.?\//, "")
-        .split(/[?#]/)[0];
-      expect(existsSync(join(publicDir, path)), file).toBe(true);
+      expect(existsSync(servedPath(file)), file).toBe(true);
     }
   });
 

@@ -190,15 +190,20 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           password,
           username,
         });
-        // Before the session refresh, so the legal gate finds it bound (ADR 037).
-        bindPendingLegalAcceptance(
-          getPendingLegalAcceptanceStorage(),
-          memberId,
-        );
+        // Before the session refresh, so the legal gate finds it bound (ADR 037). A sign-up
+        // the modal has left must not touch the acceptance of a newer attempt.
+        if (isCurrent()) {
+          bindPendingLegalAcceptance(
+            getPendingLegalAcceptanceStorage(),
+            memberId,
+          );
+        }
         await finishSignIn(isCurrent);
       } catch (error: unknown) {
         console.error("Registration failed:", error);
-        clearPendingLegalAcceptance(getPendingLegalAcceptanceStorage());
+        if (isCurrent()) {
+          clearPendingLegalAcceptance(getPendingLegalAcceptanceStorage());
+        }
         if (!isExpectedAuthError(error)) {
           reportError(error, undefined, { flow: "register" });
         }
@@ -241,17 +246,22 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
     if (result.type !== "success") {
       // User cancelled or the browser session failed: the sign-up never happened (ADR 037).
-      clearPendingLegalAcceptance(getPendingLegalAcceptanceStorage());
+      if (isCurrent()) {
+        clearPendingLegalAcceptance(getPendingLegalAcceptanceStorage());
+      }
       return;
     }
 
     try {
       const authResult = await authRepo.completeGoogleOAuth(result.url);
-      // Bound before the session refresh, so the legal gate finds it (ADR 037).
-      bindPendingLegalAcceptance(
-        getPendingLegalAcceptanceStorage(),
-        authResult.userId,
-      );
+      // Bound before the session refresh, so the legal gate finds it (ADR 037). A sign-in the
+      // modal has left must not touch the acceptance of a newer attempt.
+      if (isCurrent()) {
+        bindPendingLegalAcceptance(
+          getPendingLegalAcceptanceStorage(),
+          authResult.userId,
+        );
+      }
       await ensureProfileUseCase.execute(
         authResult.userId,
         authResult.name,
@@ -259,7 +269,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       );
     } catch (error) {
       // A failed sign-up must not leave its acceptance behind.
-      clearPendingLegalAcceptance(getPendingLegalAcceptanceStorage());
+      if (isCurrent()) {
+        clearPendingLegalAcceptance(getPendingLegalAcceptanceStorage());
+      }
       throw error;
     }
     await finishSignIn(isCurrent);
