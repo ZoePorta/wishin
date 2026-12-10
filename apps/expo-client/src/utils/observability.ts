@@ -24,8 +24,6 @@ export interface ObservabilityConfig {
   dsn: string;
   /** Environment name shown in Sentry (e.g. `production`, `development`). */
   environment: string;
-  /** `Platform.OS`; Session Replay only runs on native. */
-  platform: string;
 }
 
 /**
@@ -38,13 +36,11 @@ export const navigationIntegration = Sentry.reactNavigationIntegration();
  * Builds the options passed to `Sentry.init`.
  *
  * Privacy invariants: `sendDefaultPii` is off (no IP, cookies or concrete route params), the user
- * is identified only by ID (see {@link identifyUser}), and Session Replay masks all text and media
- * and records only sessions that hit an error.
+ * is identified only by ID (see {@link identifyUser}), and Session Replay is off (ADR 037): it
+ * keeps its state on the user's device, which is not strictly needed for the service, so it would
+ * require consent (and a cookie banner).
  *
- * No Session Replay on web (ADR 037): it keeps its state in the browser's storage, which is not
- * strictly needed for the service, so it would require consent (and a cookie banner).
- *
- * @param config - DSN, environment and platform.
+ * @param config - DSN and environment.
  * @returns The Sentry options, or `null` when no DSN is configured.
  */
 export function buildSentryOptions(
@@ -52,17 +48,6 @@ export function buildSentryOptions(
 ): Sentry.ReactNativeOptions | null {
   const dsn = config.dsn.trim();
   if (!dsn) return null;
-
-  const isWeb = config.platform === "web";
-  const replay = isWeb
-    ? []
-    : [
-        Sentry.mobileReplayIntegration({
-          maskAllText: true,
-          maskAllImages: true,
-          maskAllVectors: true,
-        }),
-      ];
 
   return {
     dsn,
@@ -72,8 +57,8 @@ export function buildSentryOptions(
     tracesSampleRate:
       config.environment === "production" ? PRODUCTION_TRACES_SAMPLE_RATE : 1,
     replaysSessionSampleRate: 0,
-    replaysOnErrorSampleRate: isWeb ? 0 : 1,
-    integrations: [navigationIntegration, ...replay],
+    replaysOnErrorSampleRate: 0,
+    integrations: [navigationIntegration],
   };
 }
 
@@ -83,7 +68,7 @@ let reportingEnabled = false;
 /**
  * Initializes Sentry. Call once, before the app renders.
  *
- * @param config - DSN, environment and platform.
+ * @param config - DSN and environment.
  * @returns True if Sentry was initialized, false if it is disabled (no DSN).
  */
 export function initObservability(config: ObservabilityConfig): boolean {

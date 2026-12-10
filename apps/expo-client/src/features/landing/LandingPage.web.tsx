@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { themeTokens } from "../../theme/themeConfig";
 import { AuthModal } from "../../components/auth/AuthModal";
-import { TryAppDialog } from "./TryAppDialog";
 import { AddToHomeScreenDialog } from "./AddToHomeScreenDialog";
 import { detectApplePlatform, isStandaloneDisplay } from "../../utils/platform";
 import { useTranslation } from "react-i18next";
@@ -14,7 +13,6 @@ export const LandingPage = () => {
   const { t, i18n } = useTranslation();
   const [authVisible, setAuthVisible] = useState(false);
   const [authMode, setAuthMode] = useState<"login" | "register">("register");
-  const [tryAppVisible, setTryAppVisible] = useState(false);
   const [addToHomeVisible, setAddToHomeVisible] = useState(false);
 
   const applePlatform = useMemo(
@@ -55,8 +53,6 @@ export const LandingPage = () => {
         handleOpenAuth("register");
       } else if (event.data === "open-login") {
         handleOpenAuth("login");
-      } else if (event.data === "open-try-app") {
-        setTryAppVisible(true);
       } else if (event.data === "open-add-to-home") {
         setAddToHomeVisible(true);
       }
@@ -84,12 +80,6 @@ export const LandingPage = () => {
           setAuthVisible(false);
         }}
         initialMode={authMode}
-      />
-      <TryAppDialog
-        visible={tryAppVisible}
-        onDismiss={() => {
-          setTryAppVisible(false);
-        }}
       />
       {applePlatform && (
         <AddToHomeScreenDialog

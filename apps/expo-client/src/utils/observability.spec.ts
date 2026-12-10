@@ -47,14 +47,12 @@ describe("observability", () => {
         buildSentryOptions({
           dsn: "",
           environment: "production",
-          platform: "web",
         }),
       ).toBeNull();
       expect(
         buildSentryOptions({
           dsn: "  ",
           environment: "production",
-          platform: "web",
         }),
       ).toBeNull();
     });
@@ -63,12 +61,10 @@ describe("observability", () => {
       const prod = buildSentryOptions({
         dsn: DSN,
         environment: "production",
-        platform: "web",
       });
       const dev = buildSentryOptions({
         dsn: DSN,
         environment: "development",
-        platform: "web",
       });
 
       expect(prod?.tracesSampleRate).toBe(PRODUCTION_TRACES_SAMPLE_RATE);
@@ -80,7 +76,6 @@ describe("observability", () => {
       const options = buildSentryOptions({
         dsn: DSN,
         environment: "production",
-        platform: "web",
       });
 
       expect(options?.dsn).toBe(DSN);
@@ -89,11 +84,10 @@ describe("observability", () => {
       expect(options?.enableLogs).toBe(true);
     });
 
-    it("does not record Session Replay on web (ADR 037)", () => {
+    it("never records Session Replay (ADR 037)", () => {
       const options = buildSentryOptions({
         dsn: DSN,
         environment: "production",
-        platform: "web",
       });
 
       expect(sentry.browserReplayIntegration).not.toHaveBeenCalled();
@@ -102,26 +96,10 @@ describe("observability", () => {
       expect(options?.replaysOnErrorSampleRate).toBe(0);
     });
 
-    it("records masked replays on native, only for sessions with an error", () => {
-      const options = buildSentryOptions({
-        dsn: DSN,
-        environment: "production",
-        platform: "android",
-      });
-
-      expect(sentry.mobileReplayIntegration).toHaveBeenCalledWith(
-        expect.objectContaining({ maskAllText: true, maskAllImages: true }),
-      );
-      expect(sentry.browserReplayIntegration).not.toHaveBeenCalled();
-      expect(options?.replaysSessionSampleRate).toBe(0);
-      expect(options?.replaysOnErrorSampleRate).toBe(1);
-    });
-
     it("includes navigation tracing", () => {
       const options = buildSentryOptions({
         dsn: DSN,
         environment: "production",
-        platform: "web",
       });
       const integrations = options?.integrations as { name: string }[];
 
@@ -135,7 +113,6 @@ describe("observability", () => {
         initObservability({
           dsn: DSN,
           environment: "production",
-          platform: "web",
         }),
       ).toBe(true);
       expect(sentry.init).toHaveBeenCalledWith(
@@ -148,7 +125,6 @@ describe("observability", () => {
         initObservability({
           dsn: "",
           environment: "production",
-          platform: "web",
         }),
       ).toBe(false);
       expect(sentry.init).not.toHaveBeenCalled();
@@ -158,14 +134,12 @@ describe("observability", () => {
       initObservability({
         dsn: DSN,
         environment: "production",
-        platform: "web",
       });
       expect(isReportingEnabled()).toBe(true);
 
       initObservability({
         dsn: "",
         environment: "production",
-        platform: "web",
       });
       expect(isReportingEnabled()).toBe(false);
     });

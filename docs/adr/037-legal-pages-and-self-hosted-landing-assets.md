@@ -38,9 +38,11 @@ Facts that shape the decision:
 
 Wishin only uses storage needed for the service to work, so it does not ask for consent; the cookie policy lists each item.
 
-**Session Replay is disabled on web** (amends ADR 033). It kept its state in `sessionStorage`, and the AEPD cookie guide only exempts storage that is strictly needed for the service the user asks for, which error recordings are not. The options were to keep it (and a cookie policy whose claim would be debatable), ask for consent just for it (another banner, and most visitors decline), or drop it. Since the APK is frozen and almost all real use is on the web, this means losing recordings in practice; errors still reach Sentry with their stack trace, browser, route and breadcrumbs.
+**Session Replay is disabled** (amends ADR 033). It kept its state on the user's device (`sessionStorage` on web), and the AEPD cookie guide only exempts storage that is strictly needed for the service the user asks for, which error recordings are not; the same rules cover apps. The options were to keep it (and a cookie policy whose claim would be debatable), ask for consent just for it (another banner, and most visitors decline), or drop it. Errors still reach Sentry with their stack trace, browser, route and breadcrumbs. The policies state that Wishin never records the screen.
 
-The native app still records masked replays of sessions with an error, and the policies say so. That storage on the device raises the same question (the ePrivacy rules also cover apps): decide before distributing a new native build.
+### 3b. No Android APK download for now
+
+The only published APK (v0.1.0, July 2026) predates Sentry and everything in this ADR: it has no legal pages and creates accounts without the acceptance checkboxes. Releases have been web-only since then, and Android-specific features are untested. The landing's "Try the App" button and its dialog are therefore removed, and the v0.1.0 GitHub release is marked as outdated (no longer "Latest", so the stable `releases/latest/download/wishin.apk` URL stops serving it). Installed copies keep working and can't be forced to update; their members see the acceptance dialog the next time they use the web. A new APK built from current code would include all of this; see the roadmap.
 
 ### 4. The landing loads nothing from third parties
 

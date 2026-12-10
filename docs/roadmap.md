@@ -121,6 +121,7 @@
 - [ ] **Mobile Apps:** (using Expo).
   - [ ] Native iOS version
   - [ ] Native Android version
+    - [ ] **New public APK (ADR 037):** the only published APK (v0.1.0) predates Sentry and the legal pages/acceptance, so its download was removed from the landing and the release marked as outdated. Before publishing a new one: test the native flows on a device, check the legal pages and `LegalAcceptanceGate` on Android, keep Session Replay off unless there is consent, then restore a download button (stable URL `releases/latest/download/wishin.apk`) and mention in the cookie policy anything new the app stores.
 - [x] **Google OAuth2:** Login/Register integration (UI implementation).
 - [ ] **Native Google Sign-In:** Replace the web/browser OAuth2 flow with the native Android Credential Manager / One Tap SDK. Requires registering the `es.wishin.app` `applicationId` together with the release signing SHA-1 fingerprint in Google Cloud Console.
 - [ ] **Quick Item Capture (Link Autofill & Share Intent):** Reduce the friction of creating a wish from scratch by prefilling item data (at least image, name and link; price/currency when available) from a product URL, Pinterest-style. Requires a new ADR (server-side metadata extraction).

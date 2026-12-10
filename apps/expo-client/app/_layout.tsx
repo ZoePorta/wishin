@@ -34,7 +34,7 @@ stripOAuthCallbackCredentials(
 );
 
 // Before anything renders, so errors during startup are captured too (ADR 033).
-initObservability({ ...Config.sentry, platform: Platform.OS });
+initObservability(Config.sentry);
 
 SplashScreen.preventAutoHideAsync().catch((e: unknown) => {
   console.error("Failed to prevent splash screen auto hide", e);

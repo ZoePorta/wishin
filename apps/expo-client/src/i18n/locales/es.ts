@@ -103,12 +103,6 @@ export const es: TranslationResource = {
   landing: {
     iframeTitle: "Contenido de Wishin — Funciones y primeros pasos",
     iframeLabel: "Contenido de la página de inicio de Wishin",
-    tryApp: {
-      title: "Prueba la app",
-      body: "Wishin todavía no está en Google Play ni en la App Store, ¡pero estamos en ello! Mientras tanto, puedes instalar la app de Android directamente desde nuestra última versión.",
-      note: "Puede que tu móvil te pida permiso para instalar apps de orígenes desconocidos; es normal. La versión para iOS llegará más adelante.",
-      download: "Descargar APK",
-    },
     addToHome: {
       titleIos: "Añadir a pantalla de inicio",
       titleMacos: "Añadir al Dock",
@@ -433,7 +427,7 @@ Para cualquier cuestión sobre tus datos, escribe a {{contactEmail}}.`,
 - Listas de deseos: las listas y regalos que creas, con sus descripciones, precios, enlaces e imágenes.
 - Compras: los regalos que marcas como comprados en listas de otras personas. Para que puedas hacerlo sin cuenta, Wishin crea una sesión de invitado anónima que no está vinculada a tu identidad.
 - Datos técnicos: para mantener tu sesión y proteger el servicio, nuestro proveedor de alojamiento registra datos de tus sesiones, como la dirección IP, el dispositivo y el navegador.
-- Informes de errores: cuando algo falla, se envía un informe con tu ID de usuario (nunca tu correo ni tu nombre), tu dispositivo y navegador, y los pasos que llevaron al error. En la app móvil también puede incluir una grabación de la pantalla en la que se ocultan todos los textos e imágenes; la web nunca graba la pantalla.
+- Informes de errores: cuando algo falla, se envía un informe con tu ID de usuario (nunca tu correo ni tu nombre), tu dispositivo y navegador, y los pasos que llevaron al error. Wishin nunca graba tu pantalla.
 
 No usamos tus datos para publicidad, no elaboramos perfiles sobre ti y nunca los vendemos.`,
           },
@@ -490,7 +484,7 @@ Si crees que no hemos tratado bien tus datos, puedes presentar una reclamación 
             body: `- Toda la comunicación con Wishin va cifrada (HTTPS).
 - Las contraseñas se guardan cifradas de forma irreversible (hash), así que nadie puede leerlas.
 - Cada lista, regalo e imagen tiene permisos que controlan quién puede verlo o modificarlo.
-- Los informes de errores solo te identifican por tu ID de usuario, y las grabaciones de pantalla de la app móvil ocultan todos los textos e imágenes.
+- Los informes de errores solo te identifican por tu ID de usuario y nunca incluyen grabaciones de tu pantalla.
 
 Ningún sistema es completamente seguro. Si una brecha de seguridad pusiera en riesgo tus datos, lo notificaríamos a la autoridad de protección de datos y, cuando la ley lo exija, a ti.`,
           },
@@ -514,7 +508,7 @@ Ningún sistema es completamente seguro. Si una brecha de seguridad pusiera en r
 - Compra pendiente ("wishin.pendingPurchase" en el almacenamiento de sesión): recuerda el regalo que estabas comprando mientras inicias sesión, para que no tengas que empezar de nuevo. Se borra al cerrar la pestaña.
 - Aceptación pendiente del registro ("wishin.pendingLegalAcceptance" en el almacenamiento de sesión): recuerda que marcaste las casillas del registro hasta que tu cuenta existe, para no preguntarte dos veces. Deja de valer a los 15 minutos, y se borra al usarse o al cerrar la pestaña.
 
-La app móvil guarda tu sesión en tu dispositivo. Cuando ocurre un error, también guarda una grabación de los momentos anteriores, con todos los textos e imágenes ocultos, para enviarla con el informe de errores.`,
+La app móvil guarda tu sesión en tu dispositivo.`,
           },
           thirdParties: {
             title: "Servicios de terceros",

@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted. Amended by [ADR 037](./037-legal-pages-and-self-hosted-landing-assets.md): Session Replay no longer runs on web.
+Accepted. Amended by [ADR 037](./037-legal-pages-and-self-hosted-landing-assets.md): Session Replay is disabled.
 
 ## Context
 
