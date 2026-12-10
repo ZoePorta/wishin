@@ -512,6 +512,7 @@ Ningún sistema es completamente seguro. Si una brecha de seguridad pusiera en r
             body: `Wishin solo usa el almacenamiento técnico que necesita para funcionar y para detectar errores. No usa cookies de analítica ni de publicidad, y no te sigue por otras webs:
 - Sesión (una cookie de nuestro proveedor de inicio de sesión y la entrada "cookieFallback" del almacenamiento local): mantiene tu sesión iniciada. Dura hasta que cierras sesión o la sesión caduca.
 - Compra pendiente ("wishin.pendingPurchase" en el almacenamiento de sesión): recuerda el regalo que estabas comprando mientras inicias sesión, para que no tengas que empezar de nuevo. Se borra al cerrar la pestaña.
+- Aceptación pendiente del registro ("wishin.pendingLegalAcceptance" en el almacenamiento de sesión): recuerda que marcaste las casillas del registro hasta que tu cuenta existe, para no preguntarte dos veces. Deja de valer a los 15 minutos, y se borra al usarse o al cerrar la pestaña.
 - Informes de errores (almacenamiento de sesión de la librería de errores Sentry): agrupa los pasos de un error dentro de la misma visita para poder corregirlo. Se borra al cerrar la pestaña.
 
 La app móvil guarda la misma información en tu dispositivo.`,

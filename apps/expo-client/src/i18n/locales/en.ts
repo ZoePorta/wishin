@@ -496,6 +496,7 @@ No system is completely secure. If a security breach put your data at risk, we w
             body: `Wishin only uses the technical storage it needs to work and to detect errors. It uses no cookies for analytics or advertising, and doesn't track you across other websites:
 - Session (a cookie from our sign-in provider and the "cookieFallback" entry in local storage): keeps you signed in. It lasts until you log out or the session expires.
 - Pending purchase ("wishin.pendingPurchase" in session storage): remembers the gift you were buying while you sign in, so you don't have to start again. It's deleted when you close the tab.
+- Acceptance pending at sign-up ("wishin.pendingLegalAcceptance" in session storage): remembers that you ticked the boxes in the sign-up form until your account exists, so you aren't asked twice. It stops being valid after 15 minutes, and is deleted once used or when you close the tab.
 - Error reports (session storage of the Sentry error library): groups the steps of an error within the same visit so it can be fixed. It's deleted when you close the tab.
 
 The mobile app keeps the same information on your device.`,
