@@ -36,6 +36,11 @@ import {
   clearPendingPurchase,
   getSessionStorage,
 } from "../../utils/pending-purchase";
+import {
+  bindPendingLegalAcceptance,
+  clearPendingLegalAcceptance,
+  getPendingLegalAcceptanceStorage,
+} from "../../features/legal/pending-legal-acceptance";
 
 /**
  * Props for the authentication modal.
@@ -180,10 +185,20 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       setRegisterError(null);
       clearPendingPurchase(getSessionStorage());
       try {
-        await registerUseCase.execute({ email, password, username });
+        const memberId = await registerUseCase.execute({
+          email,
+          password,
+          username,
+        });
+        // Before the session refresh, so the legal gate finds it bound (ADR 037).
+        bindPendingLegalAcceptance(
+          getPendingLegalAcceptanceStorage(),
+          memberId,
+        );
         await finishSignIn(isCurrent);
       } catch (error: unknown) {
         console.error("Registration failed:", error);
+        clearPendingLegalAcceptance(getPendingLegalAcceptanceStorage());
         if (!isExpectedAuthError(error)) {
           reportError(error, undefined, { flow: "register" });
         }

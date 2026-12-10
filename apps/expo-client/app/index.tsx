@@ -23,6 +23,11 @@ import {
 import { LandingPage } from "../src/features/landing/LandingPage.web";
 import { useTranslation } from "react-i18next";
 import { getAuthErrorMessage } from "../src/utils/auth-errors";
+import {
+  bindPendingLegalAcceptance,
+  clearPendingLegalAcceptance,
+  getPendingLegalAcceptanceStorage,
+} from "../src/features/legal/pending-legal-acceptance";
 
 /**
  * Root screen for the Expo client.
@@ -84,10 +89,13 @@ export default function Index() {
       setAuthLoading(true);
       setRegisterError(null);
       try {
-        await authRepo.register(email, password, username);
+        const { userId } = await authRepo.register(email, password, username);
+        // Before the session refresh, so the legal gate finds it bound (ADR 037).
+        bindPendingLegalAcceptance(getPendingLegalAcceptanceStorage(), userId);
         await refetch();
       } catch (error: unknown) {
         console.error("Registration failed:", error);
+        clearPendingLegalAcceptance(getPendingLegalAcceptanceStorage());
         setRegisterError(getAuthErrorMessage(error, t, "register"));
       } finally {
         setAuthLoading(false);

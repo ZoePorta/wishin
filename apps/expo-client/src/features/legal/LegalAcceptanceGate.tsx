@@ -20,6 +20,7 @@ import { LEGAL_ACCEPTANCE_VERSION } from "./legal-documents";
 import { resolveLegalAcceptance } from "./legal-acceptance-flow";
 import {
   getPendingLegalAcceptanceStorage,
+  pendingAcceptanceAppliesTo,
   takePendingLegalAcceptance,
 } from "./pending-legal-acceptance";
 import { LegalConsentFields, useLegalConsent } from "./LegalConsentFields";
@@ -69,22 +70,37 @@ export const LegalAcceptanceGate: React.FC = () => {
     (sessionType === "registered" || sessionType === "incomplete");
 
   useEffect(() => {
-    if (!isMember) return;
+    if (!isMember || !userId) return;
+    const memberId = userId;
     let cancelled = false;
 
     resolveLegalAcceptance({
       requiredVersion: LEGAL_ACCEPTANCE_VERSION,
       hasAccepted: () =>
         hasAccepted.execute({ requiredVersion: LEGAL_ACCEPTANCE_VERSION }),
-      // A check outdated by an account switch must not use the sign-up acceptance.
-      takePending: () =>
-        cancelled
-          ? null
-          : takePendingLegalAcceptance(getPendingLegalAcceptanceStorage()),
+      takePending: async () => {
+        // A check outdated by an account switch must not use the sign-up acceptance.
+        if (cancelled) return null;
+        const pending = takePendingLegalAcceptance(
+          getPendingLegalAcceptanceStorage(),
+        );
+        if (!pending) return null;
+        const registeredAt =
+          pending.method === "google"
+            ? await repository.findRegisteredAt(memberId)
+            : null;
+        return pendingAcceptanceAppliesTo(pending, {
+          id: memberId,
+          registeredAt,
+        })
+          ? pending.version
+          : null;
+      },
       accept: async (version) => {
         if (cancelled) return;
         try {
-          await accept.execute({ version });
+          // Saved only if this member is still the one signed in.
+          await accept.execute({ memberId, version });
           observability.trackEvent("legal_terms_accepted", {
             version,
             source: "sign_up",
@@ -103,16 +119,20 @@ export const LegalAcceptanceGate: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [isMember, userId, hasAccepted, accept, observability]);
+  }, [isMember, userId, repository, hasAccepted, accept, observability]);
 
   // Only for the member it was raised for: a logout or account switch hides it.
   const visible =
-    isMember && askedUserId === userId && !pathname.startsWith("/legal");
+    !!userId &&
+    isMember &&
+    askedUserId === userId &&
+    !pathname.startsWith("/legal");
 
   return visible ? (
     <LegalAcceptanceDialog
       // A new member gets fresh, unticked boxes.
       key={userId}
+      memberId={userId}
       accept={accept}
       onDone={() => {
         setAskedUserId(null);
@@ -125,14 +145,15 @@ export const LegalAcceptanceGate: React.FC = () => {
  * The acceptance dialog of {@link LegalAcceptanceGate}. Mounted per member, so the boxes and
  * the save state never carry over to another account.
  *
- * @param props - The use case that records the acceptance, and what to do once the member
- * accepted or logged out.
+ * @param props - The member asked, the use case that records the acceptance, and what to do
+ * once the member accepted or logged out.
  * @returns {JSX.Element} The dialog.
  */
 const LegalAcceptanceDialog: React.FC<{
+  memberId: string;
   accept: AcceptLegalTermsUseCase;
   onDone: () => void;
-}> = ({ accept, onDone }) => {
+}> = ({ memberId, accept, onDone }) => {
   const { t } = useTranslation();
   const router = useRouter();
   const { refetch } = useUser();
@@ -140,14 +161,17 @@ const LegalAcceptanceDialog: React.FC<{
   const observability = useObservability();
   const consent = useLegalConsent();
   const [saving, setSaving] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  const busy = saving || loggingOut;
 
   const handleContinue = async () => {
     if (!consent.ensureConsent()) return;
     setSaving(true);
     setSaveFailed(false);
     try {
-      await accept.execute({ version: LEGAL_ACCEPTANCE_VERSION });
+      // Saved only if this member is still the one signed in (another tab may have switched).
+      await accept.execute({ memberId, version: LEGAL_ACCEPTANCE_VERSION });
       observability.trackEvent("legal_terms_accepted", {
         version: LEGAL_ACCEPTANCE_VERSION,
         source: "dialog",
@@ -161,13 +185,22 @@ const LegalAcceptanceDialog: React.FC<{
     }
   };
 
+  // The dialog stays up, its buttons disabled, until the session is reconciled: until then the
+  // member still looks signed in. If the logout fails, `refetch` keeps them and the dialog.
   const handleLogout = async () => {
-    onDone();
-    const loggedOut = await logOutAndReconcile({
-      logout: () => authRepository.logout(),
-      refetch,
-    });
-    if (loggedOut) router.replace("/");
+    setLoggingOut(true);
+    try {
+      const loggedOut = await logOutAndReconcile({
+        logout: () => authRepository.logout(),
+        refetch,
+      });
+      if (loggedOut) {
+        onDone();
+        router.replace("/");
+      }
+    } finally {
+      setLoggingOut(false);
+    }
   };
 
   return (
@@ -188,7 +221,8 @@ const LegalAcceptanceDialog: React.FC<{
             onPress={() => {
               void handleLogout();
             }}
-            disabled={saving}
+            loading={loggingOut}
+            disabled={busy}
           >
             {t("legal.acceptance.logout")}
           </Button>
@@ -198,7 +232,7 @@ const LegalAcceptanceDialog: React.FC<{
               void handleContinue();
             }}
             loading={saving}
-            disabled={saving}
+            disabled={busy}
           >
             {t("legal.acceptance.continue")}
           </Button>

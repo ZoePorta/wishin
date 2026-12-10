@@ -20,10 +20,11 @@ export class RegisterUserUseCase {
    * Registers a new user and creates their associated profile.
    *
    * @param input - The registration data (email, password, username).
-   * @returns A Promise that resolves when registration and profile creation are complete.
+   * @returns A Promise resolving to the new member's ID once registration and profile creation
+   * are complete.
    * @throws {Error} If authentication or profile creation fails.
    */
-  async execute(input: RegisterUserInput): Promise<void> {
+  async execute(input: RegisterUserInput): Promise<string> {
     // 1. Validation: Fail fast before creating auth identity
     const normalizedUsername = Profile.validateUsername(input.username);
 
@@ -43,5 +44,6 @@ export class RegisterUserUseCase {
       normalizedUsername,
       authResult.isNewUser,
     );
+    return authResult.userId;
   }
 }

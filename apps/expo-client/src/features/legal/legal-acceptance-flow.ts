@@ -4,8 +4,11 @@ export interface LegalAcceptanceFlowDependencies {
   requiredVersion: string;
   /** Whether the signed-in member already accepted `requiredVersion` or a later one. */
   hasAccepted: () => Promise<boolean>;
-  /** Takes the acceptance given in the sign-up form, if any (see pending-legal-acceptance.ts). */
-  takePending: () => string | null;
+  /**
+   * Takes the version accepted in the sign-up form, if any and only if it was given by the
+   * signed-in member (see pending-legal-acceptance.ts).
+   */
+  takePending: () => Promise<string | null>;
   /** Records the acceptance of a version on the member's account. */
   accept: (version: string) => Promise<void>;
 }
@@ -26,7 +29,8 @@ export async function resolveLegalAcceptance(
 ): Promise<"accepted" | "needs-acceptance"> {
   if (await deps.hasAccepted()) return "accepted";
 
-  const pending = deps.takePending();
+  // We already know the member must accept: if the sign-up acceptance can't be checked, ask.
+  const pending = await deps.takePending().catch(() => null);
   if (pending === null || pending < deps.requiredVersion) {
     return "needs-acceptance";
   }

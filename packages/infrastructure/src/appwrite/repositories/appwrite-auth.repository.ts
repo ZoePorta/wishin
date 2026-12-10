@@ -7,7 +7,7 @@ import {
   AppwriteException,
   type Models,
 } from "react-native-appwrite";
-import { OAuthCallbackError } from "@wishin/domain";
+import { InvalidOperationError, OAuthCallbackError } from "@wishin/domain";
 import type {
   AuthRepository,
   UserRepository,
@@ -196,18 +196,50 @@ export class AppwriteAuthRepository
   }
 
   /**
-   * Saves the member's legal acceptance in the account preferences, keeping the other
+   * Reads when a member's account was created (Appwrite `registration`), to tell a sign-up
+   * from a sign-in into an existing account (ADR 037).
+   *
+   * @param memberId - The member to look up.
+   * @returns A Promise resolving to the date, or `null` if that member is not signed in or the
+   * date is invalid.
+   * @throws {AppwriteException} For non-401 errors while reading the account.
+   */
+  async findRegisteredAt(memberId: string): Promise<Date | null> {
+    const user = await this.resolveSession();
+    if (user?.$id !== memberId) return null;
+    const date = new Date(user.registration);
+    return Number.isNaN(date.getTime()) ? null : date;
+  }
+
+  /**
+   * Saves a member's legal acceptance in the account preferences, keeping the other
    * preferences (Appwrite replaces the whole object) (ADR 037).
    *
+   * Reads the signed-in account again instead of using the cached session: another tab
+   * may have switched accounts since the acceptance was asked for, and the acceptance
+   * must never be recorded on an account that did not give it.
+   *
+   * @param memberId - The member who accepted.
    * @param record - The acceptance to save.
    * @returns A Promise that resolves once it is saved.
-   * @throws {Error} If no member is signed in.
-   * @throws {AppwriteException} If Appwrite rejects the update.
+   * @throws {InvalidOperationError} If no member, or another member, is signed in.
+   * @throws {AppwriteException} If Appwrite rejects the read or the update.
    */
-  async saveForCurrentUser(record: LegalAcceptanceRecord): Promise<void> {
+  async saveForMember(
+    memberId: string,
+    record: LegalAcceptanceRecord,
+  ): Promise<void> {
+    this.invalidateSessionCache();
     const user = await this.resolveSession();
     if (!user) {
-      throw new Error("Cannot save the legal acceptance without a session");
+      throw new InvalidOperationError(
+        "Cannot save the legal acceptance without a session",
+      );
+    }
+    if (user.$id !== memberId) {
+      throw new InvalidOperationError(
+        "Cannot save the legal acceptance: another member is signed in",
+      );
     }
     await this.account.updatePrefs({
       prefs: {

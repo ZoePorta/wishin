@@ -8,7 +8,11 @@ import {
   type Mock,
 } from "vitest";
 import { AppwriteAuthRepository } from "./appwrite-auth.repository";
-import { OAuthCallbackError, type Logger } from "@wishin/domain";
+import {
+  OAuthCallbackError,
+  InvalidOperationError,
+  type Logger,
+} from "@wishin/domain";
 import {
   Client,
   OAuthProvider,
@@ -499,7 +503,7 @@ describe("AppwriteAuthRepository", () => {
       });
       mockUpdatePrefs.mockResolvedValue({});
 
-      await repository.saveForCurrentUser({
+      await repository.saveForMember("user-1", {
         version: "2026-12-10",
         acceptedAt: new Date(acceptance.acceptedAt),
       });
@@ -519,7 +523,7 @@ describe("AppwriteAuthRepository", () => {
         });
       mockUpdatePrefs.mockResolvedValue({});
 
-      await repository.saveForCurrentUser({
+      await repository.saveForMember("user-1", {
         version: "2026-12-10",
         acceptedAt: new Date(acceptance.acceptedAt),
       });
@@ -527,15 +531,69 @@ describe("AppwriteAuthRepository", () => {
       await expect(repository.findForCurrentUser()).resolves.not.toBeNull();
     });
 
+    it("should read when the signed-in member's account was created", async () => {
+      mockGet.mockResolvedValue({
+        $id: "user-1",
+        email: "a@b.c",
+        registration: "2026-12-10T10:00:00.000+00:00",
+        prefs: {},
+      });
+
+      await expect(repository.findRegisteredAt("user-1")).resolves.toEqual(
+        new Date("2026-12-10T10:00:00Z"),
+      );
+      await expect(repository.findRegisteredAt("user-2")).resolves.toBeNull();
+    });
+
+    it("should not read a creation date without a session", async () => {
+      mockGet.mockRejectedValue(new AppwriteException("No session", 401));
+
+      await expect(repository.findRegisteredAt("user-1")).resolves.toBeNull();
+    });
+
     it("should refuse to save without a session", async () => {
       mockGet.mockRejectedValue(new AppwriteException("No session", 401));
 
       await expect(
-        repository.saveForCurrentUser({
+        repository.saveForMember("user-1", {
           version: "2026-12-10",
           acceptedAt: new Date(),
         }),
-      ).rejects.toThrow();
+      ).rejects.toBeInstanceOf(InvalidOperationError);
+      expect(mockUpdatePrefs).not.toHaveBeenCalled();
+    });
+
+    it("should refuse to save when another member is signed in (e.g. from another tab)", async () => {
+      mockGet.mockResolvedValue({ $id: "user-2", email: "b@b.c", prefs: {} });
+
+      await expect(
+        repository.saveForMember("user-1", {
+          version: "2026-12-10",
+          acceptedAt: new Date(),
+        }),
+      ).rejects.toBeInstanceOf(InvalidOperationError);
+      expect(mockUpdatePrefs).not.toHaveBeenCalled();
+    });
+
+    it("should read the signed-in member again before saving, not a cached one", async () => {
+      mockGet.mockResolvedValueOnce({
+        $id: "user-1",
+        email: "a@b.c",
+        prefs: {},
+      });
+      await repository.getCurrentUserId();
+      mockGet.mockResolvedValueOnce({
+        $id: "user-2",
+        email: "b@b.c",
+        prefs: {},
+      });
+
+      await expect(
+        repository.saveForMember("user-1", {
+          version: "2026-12-10",
+          acceptedAt: new Date(),
+        }),
+      ).rejects.toBeInstanceOf(InvalidOperationError);
       expect(mockUpdatePrefs).not.toHaveBeenCalled();
     });
   });
