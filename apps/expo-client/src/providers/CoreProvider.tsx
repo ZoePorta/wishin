@@ -354,6 +354,7 @@ export const CoreProvider: React.FC<CoreProviderProps> = ({
       storageRepository={repos.storageRepository}
       userRepository={repos.authRepository}
       authRepository={repos.authRepository}
+      legalAcceptanceRepository={repos.authRepository}
       logger={logger}
       observability={observability}
     >

@@ -13,6 +13,7 @@ import { ConfigErrorScreen } from "../src/components/core/ConfigErrorScreen";
 import { GeneralErrorScreen } from "../src/components/core/GeneralErrorScreen";
 import { CoreProvider } from "../src/providers/CoreProvider";
 import { Header } from "../src/components/layout/Header";
+import { LegalAcceptanceGate } from "../src/features/legal/LegalAcceptanceGate";
 import * as SplashScreen from "expo-splash-screen";
 import { useFonts } from "expo-font";
 import { Aclonica_400Regular } from "@expo-google-fonts/aclonica";
@@ -131,6 +132,7 @@ function RootLayout() {
           options={{ title: t("navigation.myProfile") }}
         />
       </Stack>
+      <LegalAcceptanceGate />
     </Surface>
   );
 }

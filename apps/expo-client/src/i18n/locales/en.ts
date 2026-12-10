@@ -29,7 +29,11 @@ export const en = {
     getStarted: "Get Started",
     getStartedA11y: "Get started",
     myWishlistA11y: "My wishlist",
-    logoutA11y: "Logout",
+    accountMenuA11y: "Account menu",
+    menu: {
+      legal: "Privacy & legal",
+      logout: "Log out",
+    },
   },
   auth: {
     usernameLabel: "Username",
@@ -58,6 +62,12 @@ export const en = {
       googleButton: "Sign up with Google",
       submit: "Sign Up",
       switchToLogin: "Already have an account? Log in!",
+      legalConsent:
+        "I accept the <notice>legal notice</notice> and I've read the <privacy>privacy policy</privacy>.",
+      legalConsentA11y:
+        "I accept the legal notice and I've read the privacy policy",
+      ageConsent: "I'm at least 14 years old.",
+      consentRequired: "Tick both boxes to create your account.",
       missingFields: "Please fill in all fields.",
       failed: "We couldn't create your account. Please try again!",
       googleFailed: "Google sign-up failed. Please try again!",
@@ -333,5 +343,173 @@ export const en = {
       "It's not you: something went wrong on our side while starting Wishin. Please try again in a moment.",
     configReported: "We've been notified.",
     tryAgain: "Try Again",
+  },
+  legal: {
+    lastUpdated: "Last updated: {{date}}",
+    acceptance: {
+      title: "Before you continue",
+      message:
+        "To use Wishin with your account, please accept our legal notice and confirm your age.",
+      continue: "Continue",
+      logout: "Log out",
+      saveFailed: "We couldn't save your acceptance. Please try again.",
+    },
+    otherDocuments: "Other legal documents",
+    contact: "Contact",
+    notFound: {
+      title: "Page not found",
+      message: "This legal document doesn't exist.",
+    },
+    documents: {
+      "legal-notice": {
+        title: "Legal notice",
+        sections: {
+          owner: {
+            title: "Who runs Wishin",
+            body: `Wishin is a personal, non-commercial project created and run by {{ownerName}}, a private individual.
+
+Contact: {{contactEmail}}
+
+Wishin is free, shows no advertising and earns no income, so it is not an economic activity. If that ever changes, this notice will be updated beforehand with the details the law requires.`,
+          },
+          purpose: {
+            title: "What Wishin is",
+            body: `Wishin lets you create wishlists and share them with a link. The people you share them with can mark gifts as bought, so nobody gives the same present twice. Reserving gifts is coming soon.
+
+Wishin is in active development and is offered as a public demo: features may change, and there may be errors or interruptions. Please don't use it as the only place where you keep information that matters to you.`,
+          },
+          terms: {
+            title: "Using Wishin",
+            body: `By using Wishin you agree to:
+- Give truthful information when you create an account, and keep your password safe.
+- Use Wishin lawfully, without publishing content that is offensive, infringes other people's rights or includes other people's personal data without their consent.
+- Not try to access other users' data or interfere with the service.
+
+The content you add (texts, images and links) is still yours. You only allow Wishin to store it and show it to the people you share it with, so the service can work. Content that breaks these rules may be removed, and the accounts involved closed.`,
+          },
+          liability: {
+            title: "Liability",
+            body: `Wishin is provided as it is, free of charge, without any guarantee that it will always be available. Wishin is not a shop: it doesn't sell anything or handle payments. Links to other websites, such as the shop of a gift, are added by users, and Wishin is not responsible for their content or for purchases made there.
+
+If you find content you think is unlawful, write to {{contactEmail}}: it will be reviewed and, if appropriate, removed.`,
+          },
+          law: {
+            title: "Applicable law",
+            body: "This notice is governed by Spanish law. If you are a consumer, this doesn't take away the protection the law of your country of residence gives you.",
+          },
+        },
+      },
+      privacy: {
+        title: "Privacy policy",
+        sections: {
+          controller: {
+            title: "Who is responsible for your data",
+            body: `The controller of your personal data is {{ownerName}}, who runs Wishin as a personal, non-commercial project.
+
+For anything related to your data, write to {{contactEmail}}.`,
+          },
+          data: {
+            title: "What data we process",
+            body: `Only the data Wishin needs to work:
+- Account: your email address and your password, which is stored as a secure hash, so nobody can read it. If you sign in with Google, Google gives us your email address and the name on your Google account.
+- Acceptance of the legal notice: the version you accepted and when, so we can prove it.
+- Profile: your username and, if you add one, your profile picture.
+- Wishlists: the lists and gifts you create, with their descriptions, prices, links and images.
+- Purchases: the gifts you mark as bought in other people's wishlists. So you can do this without an account, Wishin creates an anonymous guest session that isn't linked to your identity.
+- Technical data: to keep you signed in and protect the service, our hosting provider records data about your sessions, such as the IP address, device and browser.
+- Error reports: when something fails, a report is sent with your user ID (never your email or name), your device and browser, and the steps that led to the error. It may include a recording of the screen in which all texts and images are hidden.
+
+We don't use your data for advertising, we don't build profiles of you and we never sell it.`,
+          },
+          visibility: {
+            title: "Who can see your content",
+            body: `- Your wishlist can be seen by anyone who has its link, together with your username and profile picture. Private wishlists, visible only to you, are coming soon.
+- When someone marks a gift from your wishlist as bought, Wishin doesn't tell you who did it, so the surprise is kept.
+
+Keep this in mind before adding anything personal to a wishlist you share.`,
+          },
+          purposes: {
+            title: "Why we process it",
+            body: `- To provide the service (your account and wishlists, sharing them and marking gifts as bought), because it's necessary to provide the service you ask for (article 6.1.b of the GDPR).
+- To keep Wishin secure and fix errors, based on our legitimate interest in the service working correctly and securely (article 6.1.f of the GDPR). Error reports are designed to contain as little data as possible.
+- To answer your messages and requests, including when you exercise your rights (articles 6.1.b and 6.1.c of the GDPR).
+
+Wishin doesn't make automated decisions with legal effects on you.`,
+          },
+          recipients: {
+            title: "Who we share it with",
+            body: `Wishin relies on these providers, who only process your data on our behalf and following our instructions:
+- Appwrite (Appwrite Cloud): hosting, database, file storage and sign-in. Your data is stored in Frankfurt, Germany.
+- Sentry (Functional Software, Inc.): error reports, stored in the European Union.
+
+If you sign in with Google, Google acts as an independent controller under its own privacy policy.
+
+Some of these companies are based outside the European Economic Area. If they ever access your data from there, the transfer is covered by the safeguards of the GDPR, such as the EU-US Data Privacy Framework or the European Commission's standard contractual clauses.
+
+We will only give your data to public authorities when the law requires it.`,
+          },
+          retention: {
+            title: "How long we keep it",
+            body: `- Account, profile and wishlists: while your account exists. When you delete it, we erase them within one month at most.
+- Purchases you marked in other people's wishlists: when you delete your account, they are unlinked from it. Those wishlists stay correct, without any data that identifies you.
+- Error reports: up to 90 days.
+- Messages you send us: as long as we need to handle them.
+
+Our providers' backups may keep a copy for a short additional period until it is overwritten.`,
+          },
+          rights: {
+            title: "Your rights",
+            body: `You can access your data, correct it, erase it, object to its processing or ask us to restrict it, and get a copy in a portable format.
+
+You can change your username, profile picture and wishlists at any time in the app. To delete your account or exercise any other right, write to {{contactEmail}} from your account's email address, so we can check that the request is yours. We'll reply within one month.
+
+If you think we haven't handled your data properly, you can file a complaint with the Spanish Data Protection Agency (www.aepd.es) or with the authority of your country.`,
+          },
+          minors: {
+            title: "Minimum age",
+            body: "You must be at least 14 years old to create an account. If we learn that an account belongs to someone younger, we'll delete it.",
+          },
+          security: {
+            title: "Security",
+            body: `- All communication with Wishin is encrypted (HTTPS).
+- Passwords are stored as a secure hash, so nobody can read them.
+- Every wishlist, gift and image has permissions that control who can see or change it.
+- Error reports identify you only by your user ID, and screen recordings hide all texts and images.
+
+No system is completely secure. If a security breach put your data at risk, we would notify the data protection authority and, when the law requires it, you.`,
+          },
+          changes: {
+            title: "Changes to this policy",
+            body: "If this policy changes, we'll publish the new version on this page with its date. If the change is important, we'll also let you know in the app or by email.",
+          },
+        },
+      },
+      cookies: {
+        title: "Cookie policy",
+        sections: {
+          what: {
+            title: "What cookies are",
+            body: "Cookies are small files that a website stores in your browser. Websites can also store information in your browser in other similar ways, such as local storage. This policy covers all of them.",
+          },
+          used: {
+            title: "What Wishin uses",
+            body: `Wishin only uses the technical storage it needs to work and to detect errors. It uses no cookies for analytics or advertising, and doesn't track you across other websites:
+- Session (a cookie from our sign-in provider and the "cookieFallback" entry in local storage): keeps you signed in. It lasts until you log out or the session expires.
+- Pending purchase ("wishin.pendingPurchase" in session storage): remembers the gift you were buying while you sign in, so you don't have to start again. It's deleted when you close the tab.
+- Error reports (session storage of the Sentry error library): groups the steps of an error within the same visit so it can be fixed. It's deleted when you close the tab.
+
+The mobile app keeps the same information on your device.`,
+          },
+          thirdParties: {
+            title: "Third-party services",
+            body: "Wishin serves its own fonts and styles, so visiting it doesn't connect you to other services. If you sign in with Google, you do it on Google's page, which uses its own cookies under Google's policies.",
+          },
+          manage: {
+            title: "How to delete them",
+            body: "You can delete this information at any time by logging out or from your browser settings. If you do, you'll be logged out of Wishin.",
+          },
+        },
+      },
+    },
   },
 };
