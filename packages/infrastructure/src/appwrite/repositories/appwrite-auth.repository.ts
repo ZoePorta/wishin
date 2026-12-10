@@ -425,7 +425,8 @@ export class AppwriteAuthRepository
    * @param callbackUrl - The full URL received from the OAuth2 redirect.
    * @returns A Promise that resolves to the authentication result.
    * @throws {Error} If the callback URL is malformed.
-   * @throws {OAuthCallbackError} If Appwrite redirected with an error, or the callback lacks userId/secret.
+   * @throws {OAuthCallbackError} If Appwrite redirected with an error, the callback lacks userId/secret,
+   * or another account is signed in by the time the session is read (e.g. from another tab).
    * @throws {AppwriteException} If session creation or account retrieval fails.
    */
   async completeGoogleOAuth(
@@ -502,6 +503,19 @@ export class AppwriteAuthRepository
 
     if (!user) {
       throw new Error("Failed to resolve session after OAuth completion");
+    }
+
+    // The session is shared between tabs: another one may have signed into a different
+    // account since the callback's session was created. Never report that one as signed in
+    // here (callers bind the sign-up's legal acceptance to it, ADR 037).
+    if (user.$id !== userId) {
+      const detail = "OAuth2 callback account is no longer the signed-in one";
+      this.logger.error(detail, { reason: "invalid_callback" });
+      throw new OAuthCallbackError(
+        "invalid_callback",
+        "Google sign-in couldn't be completed. Please try again.",
+        { cause: detail },
+      );
     }
 
     return {

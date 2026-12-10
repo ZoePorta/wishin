@@ -121,10 +121,19 @@ export default function Index() {
     const result = await WebBrowser.openAuthSessionAsync(url, redirectUri);
 
     if (result.type !== "success") {
+      // The sign-up never happened (ADR 037).
+      clearPendingLegalAcceptance(getPendingLegalAcceptanceStorage());
       return;
     }
 
-    const authResult = await authRepo.completeGoogleOAuth(result.url);
+    let authResult;
+    try {
+      authResult = await authRepo.completeGoogleOAuth(result.url);
+    } catch (error) {
+      // A failed sign-up must not leave its acceptance behind.
+      clearPendingLegalAcceptance(getPendingLegalAcceptanceStorage());
+      throw error;
+    }
     // Bound before the session refresh, so the legal gate finds it (ADR 037).
     bindPendingLegalAcceptance(
       getPendingLegalAcceptanceStorage(),
@@ -136,6 +145,9 @@ export default function Index() {
         authResult.name,
         authResult.isNewUser,
       );
+    } catch (error) {
+      clearPendingLegalAcceptance(getPendingLegalAcceptanceStorage());
+      throw error;
     } finally {
       await refetch();
     }
