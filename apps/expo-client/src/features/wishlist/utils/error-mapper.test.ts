@@ -74,6 +74,14 @@ describe("error-mapper", () => {
       );
     });
 
+    it("should classify invalid price errors", () => {
+      expect(
+        classifyError(
+          "Invalid price: Must be a finite number greater than or equal to 0",
+        ),
+      ).toBe("invalidPrice");
+    });
+
     it("should not classify invalid imageUrl errors as invalid url", () => {
       expect(classifyError("Invalid imageUrl: Must be a valid URL")).toBe(
         "unknown",

@@ -316,6 +316,8 @@ export const en = {
       "Whoa! That's a long name. Try keeping it under 100 characters so it fits perfectly! 📏",
     invalidUrl:
       "That link doesn't look right. Paste the full web address, like https://shop.com/item 🔗",
+    invalidPrice:
+      "That price doesn't look right. Use only numbers, like 12.50 or 12,50 💶",
     wishlistNotFound:
       "We couldn't find your wishlist. Please try refreshing the page! 🔄",
     itemNotFound:
