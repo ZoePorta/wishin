@@ -353,6 +353,7 @@ export const AddItemForm: React.FC<AddItemFormProps> = ({
             status={priceUnknown ? "checked" : "unchecked"}
             onPress={() => {
               setPriceUnknown(!priceUnknown);
+              if (error === "invalidPrice") setError(null);
             }}
             disabled={loading}
             position="leading"

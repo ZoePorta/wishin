@@ -45,4 +45,12 @@ describe("parsePriceInput", () => {
     expect(parsePriceInput("-5")).toBeNull();
     expect(parsePriceInput("1.234,5.6")).toBeNull();
   });
+
+  it("rejects separators that do not form valid thousands groups", () => {
+    expect(parsePriceInput("12..50")).toBeNull();
+    expect(parsePriceInput("12.34.56")).toBeNull();
+    expect(parsePriceInput("1.2345.678")).toBeNull();
+    expect(parsePriceInput(".234.567")).toBeNull();
+    expect(parsePriceInput("12.34,5")).toBeNull();
+  });
 });
