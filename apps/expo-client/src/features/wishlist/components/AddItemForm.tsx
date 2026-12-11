@@ -21,6 +21,7 @@ import {
 import type { AddWishlistItemInput } from "@wishin/domain";
 import { PRIORITY_LABEL_KEYS, SORTED_PRIORITIES } from "../utils/priority";
 import { SUPPORTED_CURRENCIES, DEFAULT_CURRENCY } from "../utils/currencies";
+import { parsePriceInput } from "../utils/price-input";
 import { commonStyles } from "../../../theme/common-styles";
 import {
   ImagePickerField,
@@ -177,6 +178,12 @@ export const AddItemForm: React.FC<AddItemFormProps> = ({
       setError("invalidUrl");
       return;
     }
+    // An empty field means 0, as before; anything else must parse.
+    const parsedPrice = price.trim() === "" ? 0 : parsePriceInput(price);
+    if (!priceUnknown && parsedPrice === null) {
+      setError("invalidPrice");
+      return;
+    }
 
     try {
       isSubmitting.current = true;
@@ -186,7 +193,7 @@ export const AddItemForm: React.FC<AddItemFormProps> = ({
         name: name.trim(),
         description: description.trim() || null,
         url: normalizedUrl || null,
-        price: priceUnknown ? null : parseFloat(price) || 0,
+        price: priceUnknown ? null : parsedPrice,
         currency: priceUnknown ? undefined : currency,
         priority: parseInt(priority, 10) as Priority,
         totalQuantity: isUnlimited
@@ -316,10 +323,14 @@ export const AddItemForm: React.FC<AddItemFormProps> = ({
           <TextInput
             label={t("itemForm.priceLabel")}
             value={price}
-            onChangeText={setPrice}
+            onChangeText={(text) => {
+              setPrice(text);
+              if (error === "invalidPrice") setError(null);
+            }}
             mode="outlined"
             keyboardType="decimal-pad"
             disabled={priceUnknown || loading}
+            error={!priceUnknown && error === "invalidPrice"}
             onFocus={() => {
               if (priceUnknown) setPriceUnknown(false);
             }}

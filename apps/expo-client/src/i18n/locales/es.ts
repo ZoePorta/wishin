@@ -331,6 +331,8 @@ export const es: TranslationResource = {
       "¡Uf, qué nombre tan largo! Déjalo en menos de 100 caracteres para que quepa perfecto. 📏",
     invalidUrl:
       "Ese enlace no parece válido. Pega la dirección completa, por ejemplo https://tienda.com/articulo 🔗",
+    invalidPrice:
+      "Ese precio no parece válido. Usa solo números, por ejemplo 12,50 o 12.50 💶",
     wishlistNotFound:
       "No encontramos tu lista de deseos. ¡Prueba a recargar la página! 🔄",
     itemNotFound:
